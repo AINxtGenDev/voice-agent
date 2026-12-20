@@ -2,18 +2,18 @@
 // Only the newest version of each document is used; older or divergent sources were removed.
 import { quickspecsFacts } from './hpe-quickspecs-facts.mjs';
 
-export const knowledgeVersion = 'hpe-curated-2026-09-25-v3';
+export const knowledgeVersion = 'hpe-curated-2026-12-20-v4';
 const reviewedAt = '2026-09-24';
 const sources = [
   ['HPE-AT', 'Österreichische Produktseite', 'https://www.hpe.com/at/de/products/private-cloud-ai.html', null, 'Produktseite und FAQ', 'reviewed-excerpts'],
   ['HPE-EU', 'Europäische Produktseite', 'https://www.hpe.com/emea_europe/en/products/private-cloud-ai.html', null, 'Produktseite und FAQ', 'reviewed-excerpts'],
-  ['HPE-QS', 'HPE Private Cloud AI QuickSpecs', 'https://www.hpe.com/us/en/collaterals/collateral.a50009216enw.html', 'V11, 2026-07-06', 'Überblick, Konfigurationstabelle und Änderungshistorie', 'reviewed-excerpts'],
-  ['HPE-QS-X10000', 'HPE Alletra Storage MP X10000 QuickSpecs', 'https://www.hpe.com/us/en/collaterals/collateral.a50009215enw.html', 'V11, 2026-09-08', 'Gesamtdokument, geprüfte Auszüge', 'reviewed-excerpts'],
+  ['HPE-QS', 'HPE Private Cloud AI QuickSpecs', 'https://www.hpe.com/us/en/collaterals/collateral.a50009216enw.html', 'V13, 2026-12-07', 'Überblick, Konfigurationstabelle, Verantwortungsmodell und Änderungshistorie', 'reviewed-excerpts', '2026-12-20'],
+  ['HPE-QS-X10000', 'HPE Alletra Storage MP X10000 QuickSpecs', 'https://www.hpe.com/us/en/collaterals/collateral.a50009215enw.html', 'V13, 2026-11-02', 'Gesamtdokument, geprüfte Auszüge', 'reviewed-excerpts', '2026-12-20'],
   ['HPE-QS-CX6300', 'HPE Aruba Networking CX 6300 Switch Series QuickSpecs', 'https://www.hpe.com/us/en/collaterals/collateral.a00073540enw.html', 'V46, 2026-08-03', 'Überblick, Modelle und Spezifikationen, geprüfte Auszüge', 'reviewed-excerpts'],
   ['HPE-SERVICE', 'Servicebeschreibung', 'https://www.hpe.com/psnow/doc/a50010051enw', 'V3', 'Abschnitte 1–7', 'reviewed-document'],
   ['HPE-MANUALS', 'Support-Handbuchverzeichnis', 'https://support.hpe.com/connect/s/product?language=en_US&kmpmoid=1014847366&tab=manuals', 'Verzeichnis enthält 2026.07.1', 'Nur Verzeichnis; verlinkte Handbücher nicht vollständig geprüft', 'directory-only'],
 ];
-export const hpeSources = Object.freeze(sources.map(([sourceId, title, url, version, section, reviewStatus]) => Object.freeze({ sourceId, title, url, version, section, reviewStatus, reviewedAt })));
+export const hpeSources = Object.freeze(sources.map(([sourceId, title, url, version, section, reviewStatus, reviewed = reviewedAt]) => Object.freeze({ sourceId, title, url, version, section, reviewStatus, reviewedAt: reviewed })));
 const citation = (sourceId, section) => ({ ...hpeSources.find(source => source.sourceId === sourceId), section });
 const facts = [
   { id: 'overview', terms: ['überblick', 'einführung', 'inferenz', 'rag', 'retrieval', 'fine-tuning', 'finetuning', 'rechenzentrum', 'architektur'], text: 'HPE Private Cloud AI verbindet HPE- und NVIDIA-Technologie für KI-Anwendungen im eigenen Rechenzentrum. Die QuickSpecs nennen Inferenz, Retrieval-Augmented Generation und Fine-Tuning.', citations: [citation('HPE-QS', 'Überblick')] },
@@ -51,10 +51,11 @@ export function searchHpeKnowledge(query, topicId = 'hpe-private-cloud-ai') {
     return result;
   }
   const pcai = topicId === 'hpe-private-cloud-ai';
-  if (pcai && includes(['install', 'upgrade', 'update', 'firmware', 'kompatib', 'compatib', 'handbuch', 'administration', 'release', '1.5', '2026.07', 'anleitung', 'konfigurier'])) {
-    result.status = 'limited';
+  const operational = pcai && includes(['install', 'upgrade', 'update', 'firmware', 'kompatib', 'compatib', 'handbuch', 'administration', 'release', '1.5', '2026.07', 'anleitung', 'konfigurier']);
+  if (operational) {
     result.limitations.push('Die Handbücher, Release Notes und Kompatibilitätsmatrizen der aktuellen Version sind noch nicht geprüft. Keine konkreten Betriebsanweisungen freigegeben.');
-    return result;
+    // Who is responsible is answered from the QuickSpecs; how to do it stays unreleased.
+    if (!includes(['verantwort', 'zuständig', 'aufgabenteilung'])) { result.status = 'limited'; return result; }
   }
   // The call's topic leads; another product contributes only when the question names it.
   const topics = [topicId, ...Object.keys(productNames).filter(other => other !== topicId && productNames[other].test(normalized))];
@@ -63,6 +64,7 @@ export function searchHpeKnowledge(query, topicId = 'hpe-private-cloud-ai') {
   if (pcai && /^(?:was ist\s+)?hpe private cloud ai[?.!\s]*$/.test(normalized.trim())) matching = [facts[0], ...matching.filter(fact => fact !== facts[0])];
   result.facts = matching.slice(0, 3).map(({ terms, ...fact }) => ({ ...fact, citations: fact.citations.map(item => ({ ...item })) }));
   if (result.facts.length) result.status = 'supported';
+  else if (operational) result.status = 'limited';
   else result.limitations.push('Zu dieser Frage liegt keine passende freigegebene Fundstelle vor. Das kann anhand der vorliegenden HPE-Unterlagen nicht zuverlässig bestätigt werden.');
   return result;
 }
