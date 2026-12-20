@@ -85,7 +85,7 @@ Der aktuelle öffentliche Auftritt speichert Kontakte im jeweiligen Browser; sei
 5. **Webseite anbinden:** Der vorhandene öffentliche Auftritt bleibt Einstieg. Personenverwaltung und Gesprächsstart benötigen einen authentifizierten HTTPS-Dienst; keine API-Schlüssel oder frei zugänglichen Anruf-Endpunkte in GitHub Pages. Browsergespeicherte Kontakte nur durch bewussten Import übernehmen.
 6. **Bericht und Pilot:** Nach bestätigtem Ende einen privaten Bericht mit Zustimmung/Abbruch, Fragen, belegten Antworten, offenen Punkten und tatsächlichen Zusagen erzeugen. Erst nach erfolgreicher technischer Prüfung einen ausdrücklich autorisierten Testanruf durchführen.
 
-GPT-Live-1 bleibt vorläufig der vorhandene Sprachdienst. Die Gemini-Preisrecherche ist keine Entscheidung zum Anbieterwechsel. Eine HPE-Produktwissensbasis bedeutet außerdem nicht, dass Gesprächsdaten automatisch auf HPE Private Cloud AI verarbeitet werden; der geplante Sprachdienst ist extern.
+GPT-Live bleibt vorläufig der vorhandene Sprachdienst (seit 20. Dezember 2026 das Modell `gpt-live-1.2`, davor `gpt-live-1`). Die Gemini-Preisrecherche ist keine Entscheidung zum Anbieterwechsel. Eine HPE-Produktwissensbasis bedeutet außerdem nicht, dass Gesprächsdaten automatisch auf HPE Private Cloud AI verarbeitet werden; der geplante Sprachdienst ist extern.
 
 ## 7. Abnahmekriterien
 

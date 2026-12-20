@@ -2,7 +2,7 @@ import http from 'node:http';
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import twilio from 'twilio';
 import WebSocket, { WebSocketServer } from 'ws';
-import { openingForTopic, GOODBYE, buildConversationInstructions, buildBackendInstructions, objectsToSummary, BACKEND_MODEL, KNOWLEDGE_TOOL, ConversationGate } from './conversation-policy.mjs';
+import { openingForTopic, GOODBYE, buildConversationInstructions, buildBackendInstructions, objectsToSummary, BACKEND_MODEL, KNOWLEDGE_TOOL, LIVE_MODEL, LIVE_VOICE, ConversationGate } from './conversation-policy.mjs';
 import { createLiveConversation } from './live-conversation.mjs';
 import { audioPath, loadVoicePrompts, requiredPromptTexts } from './voice-prompts.mjs';
 
@@ -314,7 +314,7 @@ export function createTelephony({ accountSid, authToken, fromNumber, publicBaseU
       try {
         if (call.state === 'closing' || call.state === 'unconfirmed' || call.liveState === 'closed') { call.liveState = 'closed'; live.terminate(); return; }
         call.liveState = 'starting';
-        send(live, { type: 'session.start', session: { model: 'gpt-live-1', store: false, instructions: buildConversationInstructions(call.topicId, { phoneConsentAnswered: true }), audio: { format: { type: 'audio/pcmu', rate: 8000 }, output: { voice: 'cedar' } }, delegation: { type: 'responses', responses: { model: BACKEND_MODEL, instructions: buildBackendInstructions(call.topicId), reasoning: { effort: 'medium' }, tools: [KNOWLEDGE_TOOL], tool_choice: 'auto', parallel_tool_calls: false } } } });
+        send(live, { type: 'session.start', session: { model: LIVE_MODEL, store: false, instructions: buildConversationInstructions(call.topicId, { phoneConsentAnswered: true }), audio: { format: { type: 'audio/pcmu', rate: 8000 }, output: { voice: LIVE_VOICE } }, delegation: { type: 'responses', responses: { model: BACKEND_MODEL, instructions: buildBackendInstructions(call.topicId), reasoning: { effort: 'medium' }, tools: [KNOWLEDGE_TOOL], tool_choice: 'auto', parallel_tool_calls: false } } } });
       } catch { abort(call); }
     });
     live.on('message', (raw) => {
@@ -323,7 +323,10 @@ export function createTelephony({ accountSid, authToken, fromNumber, publicBaseU
         if (!event || typeof event !== 'object' || typeof event.type !== 'string') throw new Error('Invalid envelope');
         call.liveLastMessageAt = Date.now();
         const inner = event.type === 'response.event' ? event.event?.type : null;
-        if (!(inner ?? event.type).endsWith('.delta')) log(call, `live.${event.type}`, { ...(inner ? { inner } : {}), ...(event.type === 'error' ? { error: event.error ?? null } : {}) });
+        // What the provider resolved, so a call's log shows which model and voice actually ran and why it ended.
+        const resolved = event.type === 'session.started' ? { model: event.session?.model ?? null, voice: event.session?.audio?.output?.voice ?? null, expiresAt: event.session?.expires_at ?? null }
+          : event.type === 'session.closed' ? { reason: event.reason ?? null } : {};
+        if (!(inner ?? event.type).endsWith('.delta')) log(call, `live.${event.type}`, { ...(inner ? { inner } : {}), ...(event.type === 'error' ? { error: event.error ?? null } : {}), ...resolved });
         if (call.liveState === 'closed') return;
         if (event.type === 'session.started') {
           if (['closing', 'unconfirmed'].includes(call.state)) { send(live, { type: 'session.close' }); return; }

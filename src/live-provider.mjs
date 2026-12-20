@@ -1,5 +1,5 @@
 import WebSocket from 'ws';
-import { buildConversationInstructions } from './conversation-policy.mjs';
+import { buildConversationInstructions, LIVE_MODEL } from './conversation-policy.mjs';
 import { createLiveConversation } from './live-conversation.mjs';
 
 export class ProviderError extends Error {
@@ -23,7 +23,7 @@ export function createLiveProvider({ apiKey, fetchImpl = fetch, WebSocketImpl = 
           signal: AbortSignal.timeout(15_000),
           body: JSON.stringify({
             session: {
-              model: 'gpt-live-1',
+              model: LIVE_MODEL,
               store: false,
               instructions: buildConversationInstructions(),
               delegation: { type: 'client' },

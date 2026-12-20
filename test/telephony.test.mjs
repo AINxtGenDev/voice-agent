@@ -1,12 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter, once } from 'node:events';
+import { readdirSync, readFileSync } from 'node:fs';
 import http from 'node:http';
 import twilio from 'twilio';
 import WebSocket from 'ws';
 import { createTelephony } from '../src/telephony.mjs';
 import { GOODBYE, openingForTopic, permissionMessages } from '../src/conversation-policy.mjs';
-import { audioPath, loadVoicePrompts, promptFile, requiredPromptTexts } from '../src/voice-prompts.mjs';
+import { audioPath, loadVoicePrompts, promptFile, requiredPromptTexts, trimRecording } from '../src/voice-prompts.mjs';
 
 const accountSid = `AC${'a'.repeat(32)}`;
 const callSid = `CA${'b'.repeat(32)}`;
@@ -106,7 +107,9 @@ test('gateway rejects unsigned callbacks and unknown calls; terminal status cann
   } finally { await f.app.shutdown(); }
 });
 
-test('only the signed reserved stream starts Live; audio codec and both-leg finalization are verified', async () => {
+test('only the signed reserved stream starts Live; audio codec and both-leg finalization are verified', async (t) => {
+  const logged = [];
+  t.mock.method(console, 'log', (line) => { logged.push(JSON.parse(line)); });
   class MockLive extends EventEmitter {
     static OPEN = 1;
     static instances = [];
@@ -114,8 +117,8 @@ test('only the signed reserved stream starts Live; audio codec and both-leg fina
     send(raw) {
       const event = JSON.parse(raw);
       this.sent.push(event);
-      if (event.type === 'session.start') queueMicrotask(() => this.emit('message', Buffer.from('{"type":"session.started"}')));
-      if (event.type === 'session.close') queueMicrotask(() => this.emit('message', Buffer.from('{"type":"session.closed","usage":{"seconds":2}}')));
+      if (event.type === 'session.start') queueMicrotask(() => this.emit('message', Buffer.from(JSON.stringify({ type: 'session.started', session: { model: event.session.model, audio: event.session.audio, expires_at: 1797800000 } }))));
+      if (event.type === 'session.close') queueMicrotask(() => this.emit('message', Buffer.from('{"type":"session.closed","reason":"client_closed","usage":{"seconds":2}}')));
     }
     close() { this.readyState = 3; this.emit('close'); }
     terminate() { this.close(); }
@@ -134,12 +137,18 @@ test('only the signed reserved stream starts Live; audio codec and both-leg fina
     assert.equal(MockLive.instances.length, 1);
     assert.deepEqual(MockLive.instances[0].sent[0].session.audio.format, { type: 'audio/pcmu', rate: 8000 });
     assert.equal(MockLive.instances[0].sent[0].session.store, false);
+    assert.equal(MockLive.instances[0].sent[0].session.model, 'gpt-live-1.2');
+    assert.equal(MockLive.instances[0].sent[0].session.audio.output.voice, 'cedar');
     media.send(JSON.stringify({ event: 'media', streamSid, media: { payload: '/w==' } }));
     await delay();
     assert.equal(MockLive.instances[0].sent.at(-1).type, 'session.input_audio.append');
     await f.app.stop();
     assert.equal(f.app.status().call.finalized, true);
     assert.equal(f.app.status().call.liveState, 'closed');
+    // The log records what the provider resolved and why the session ended.
+    const { model, voice, expiresAt } = logged.find((entry) => entry.event === 'live.session.started');
+    assert.deepEqual({ model, voice, expiresAt }, { model: 'gpt-live-1.2', voice: 'cedar', expiresAt: 1797800000 });
+    assert.equal(logged.find((entry) => entry.event === 'live.session.closed').reason, 'client_closed');
     assert.deepEqual(f.app.status().call.usage, { seconds: 2 });
     assert.equal(f.hangups(), 1);
   } finally { await f.app.shutdown(); }
@@ -392,9 +401,34 @@ test('carrier prompts are Live-voice recordings served unsigned, and only the kn
   assert.throws(() => createTelephony({ accountSid, authToken, publicBaseUrl, fromNumber: '+436641234568', apiKey: 'test-key', client: {}, prompts: incomplete }), /Missing voice recordings/);
 });
 
+test('a recording belongs to one Live model and voice, so a change to either needs new recordings', () => {
+  assert.equal(promptFile(GOODBYE), promptFile(GOODBYE, 'gpt-live-1.2', 'cedar'));
+  assert.notEqual(promptFile(GOODBYE), promptFile(GOODBYE, 'gpt-live-1', 'cedar'));
+  assert.notEqual(promptFile(GOODBYE), promptFile(GOODBYE, 'gpt-live-1.2', 'marin'));
+  assert.equal(new Set(requiredPromptTexts().map((text) => promptFile(text))).size, requiredPromptTexts().length);
+  // Model and voice are named once; a second literal elsewhere could drift from the recordings.
+  for (const dir of ['../src/', '../scripts/']) {
+    for (const file of readdirSync(new URL(dir, import.meta.url)).filter((name) => name.endsWith('.mjs') && name !== 'conversation-policy.mjs')) {
+      assert.doesNotMatch(readFileSync(new URL(dir + file, import.meta.url), 'utf8'), /['"](?:gpt-live-\d[\d.]*|cedar)['"]/u, `${dir}${file} names the Live model or telephone voice itself`);
+    }
+  }
+});
+
+test('a capture that stops while the voice is still sounding is recognised as cut off', () => {
+  const silence = (samples) => Buffer.alloc(samples, 0xff);
+  const voice = Buffer.alloc(4000, 0x00);
+  const complete = trimRecording(Buffer.concat([silence(3000), voice, silence(24000)]));
+  assert.equal(complete.cut, false);
+  assert.equal(complete.audio.length, 1200 + 4000 + 1200, '150 ms of silence kept on each side');
+  assert.equal(trimRecording(Buffer.concat([silence(3000), voice, silence(1200)])).cut, false);
+  assert.equal(trimRecording(Buffer.concat([silence(3000), voice, silence(143)])).cut, true, '18 ms after the voice is too little');
+  assert.equal(trimRecording(Buffer.concat([silence(3000), voice])).cut, true);
+});
+
 test('every carrier prompt has a committed recording in the expected format', () => {
   const recorded = loadVoicePrompts();
   assert.equal(recorded.size, requiredPromptTexts().length);
+  assert.deepEqual(readdirSync(new URL('../voice/', import.meta.url)).sort(), [...recorded.values()].map(({ file }) => file).sort(), 'no recording without a sentence');
   assert.equal(new Set([...recorded.values()].map(({ data }) => audioPath(data))).size, recorded.size, 'each recording has its own URL');
   for (const { data } of recorded.values()) {
     assert.equal(data.toString('ascii', 0, 4), 'RIFF');

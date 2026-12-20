@@ -18,7 +18,7 @@ The supplied real example customer and recipient are stored only in ignored loca
 
 ## 2. API access and model choice
 
-Use `gpt-live-1` as requested. It requires a funded OpenAI API project with model access; the trusted server holds the project API key. A ChatGPT subscription does not include API usage. The published free API tier does not support this model. Authentication, model listing, and bounded Live startup/closure were verified on 24 September 2026; full voice conversation behavior remains unverified. [1][2][3]
+Use `gpt-live-1.2` (the project started on `gpt-live-1` and moved on 20 December 2026, because OpenAI [retires `gpt-live-1` on 1 June 2027](https://developers.openai.com/api/docs/deprecations)). It requires a funded OpenAI API project with model access; the trusted server holds the project API key. A ChatGPT subscription does not include API usage. The published free API tier does not support this model. Authentication, model listing, and bounded Live startup/closure were verified on 24 September 2026; full voice conversation behavior remains unverified. [1][2][3]
 
 An OpenRouter key is not an OpenAI credential. OpenRouter documents audio through Chat Completions, which does not establish support for the GPT-Live session protocol. Do not base voice connectivity on it without explicit provider support. It can optionally supply a text model for summaries or client-side delegation through our backend; using OpenAI alone initially reduces integration complexity. The existing unrelated project key is not needed during planning and has not been loaded. Prefer a dedicated project key and budget when implementing. [2][4]
 
@@ -114,7 +114,7 @@ Production credentials needed later: OpenAI API key; carrier credentials/caller 
 
 ## Sources
 
-1. https://developers.openai.com/api/docs/models/gpt-live-1
+1. https://developers.openai.com/api/docs/models/gpt-live-1.2 (until 20 December 2026: https://developers.openai.com/api/docs/models/gpt-live-1)
 2. https://developers.openai.com/api/docs/guides/live
 3. https://help.openai.com/en/articles/9039756-managing-billing-for-chatgpt-and-the-api-platform
 4. https://openrouter.ai/docs/guides/overview/multimodal/audio

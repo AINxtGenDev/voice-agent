@@ -1,6 +1,6 @@
 import WebSocket from 'ws';
 import { loadCredential } from '../src/credentials.mjs';
-import { buildConversationInstructions } from '../src/conversation-policy.mjs';
+import { buildConversationInstructions, LIVE_MODEL } from '../src/conversation-policy.mjs';
 import { createLiveConversation } from '../src/live-conversation.mjs';
 
 // Explicit paid protocol check, at most 15 seconds of silence. No microphone,
@@ -31,7 +31,7 @@ try {
   await new Promise(resolve => {
     watchdog = setTimeout(() => { socket.terminate(); resolve(); }, 35_000);
     socket.on('open', () => send({ type: 'session.start', session: {
-      model: 'gpt-live-1', store: false, instructions: buildConversationInstructions(),
+      model: LIVE_MODEL, store: false, instructions: buildConversationInstructions(),
       audio: { format: { type: 'audio/pcm', rate: 24000 }, output: { voice: 'marin' } }, delegation: { type: 'client' },
     } }));
     socket.on('message', raw => {

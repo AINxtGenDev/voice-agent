@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { TOPICS, openingForTopic, permissionMessages, GOODBYE } from './conversation-policy.mjs';
+import { TOPICS, openingForTopic, permissionMessages, GOODBYE, LIVE_MODEL, LIVE_VOICE } from './conversation-policy.mjs';
 
 // Every sentence the carrier plays before Live takes over, pre-recorded with the Live
 // voice (scripts/render-voice-prompts.mjs) so the caller hears one voice throughout.
@@ -13,8 +13,8 @@ export function requiredPromptTexts() {
   return [...texts];
 }
 
-// The file name on disk follows the text, so a wording change needs a new recording (the served URL follows the audio).
-export const promptFile = (text) => `${createHash('sha256').update(text).digest('hex').slice(0, 16)}.wav`;
+// The file name on disk follows the Live model, the voice and the text, so a change to any of them needs a new recording (the served URL follows the audio).
+export const promptFile = (text, model = LIVE_MODEL, voice = LIVE_VOICE) => `${createHash('sha256').update(`${model}\n${voice}\n${text}`).digest('hex').slice(0, 16)}.wav`;
 
 // The served URL names the audio itself, so it never changes content and Twilio may cache it for good.
 export const audioPath = (data) => `/twilio/audio/${createHash('sha256').update(data).digest('hex').slice(0, 16)}.wav`;
@@ -31,6 +31,20 @@ export function loadVoicePrompts(dir = DEFAULT_PROMPT_DIR) {
   }
   if (missing.length) throw new Error(`Missing voice recordings: ${missing.join(', ')}. Run scripts/render-voice-prompts.mjs.`);
   return prompts;
+}
+
+// G.711 μ-law magnitude, enough to tell speech from line silence.
+const level = (byte) => { const u = ~byte & 0xff; return (((u & 0x0f) << 3) + 0x84 << ((u & 0x70) >> 4)) - 0x84; };
+const PAD = 1_200; // 150 ms of silence kept before and after the voice.
+
+// Cuts a raw capture down to the voice plus PAD on each side. `cut` is true when fewer than PAD
+// silent samples follow the voice: the capture then ended while the voice was still sounding.
+export function trimRecording(audio) {
+  let start = 0;
+  let end = audio.length;
+  while (start < end && level(audio[start]) < 200) start++;
+  while (end > start && level(audio[end - 1]) < 200) end--;
+  return { audio: audio.subarray(Math.max(0, start - PAD), Math.min(audio.length, end + PAD)), cut: audio.length - end < PAD };
 }
 
 // RIFF/WAVE header for 8 kHz mono G.711 μ-law, the format Live produces for telephony.

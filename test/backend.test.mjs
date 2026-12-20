@@ -96,7 +96,7 @@ test('provider fixes model and disables storage; malformed success remains ambig
   const provider = createLiveProvider({ apiKey: 'test-key', fetchImpl: async (url, init) => { request = init; return new Response('{}', { status: 201 }); } });
   await assert.rejects(provider.create('offer'), (error) => error.definitive === false);
   const body = JSON.parse(request.body);
-  assert.equal(body.session.model, 'gpt-live-1');
+  assert.equal(body.session.model, 'gpt-live-1.2');
   assert.equal(body.session.store, false);
   assert.equal(body.session.delegation.type, 'client');
   assert.match(body.session.instructions, /erstellt von Werner/);

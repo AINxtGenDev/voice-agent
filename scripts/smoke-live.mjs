@@ -1,5 +1,6 @@
 import WebSocket from 'ws';
 import { loadCredential } from '../src/credentials.mjs';
+import { LIVE_MODEL } from '../src/conversation-policy.mjs';
 import { pathToFileURL } from 'node:url';
 
 // A paid, voice-only protocol check: no microphone, transcript, or backend tools.
@@ -44,7 +45,7 @@ export async function smoke({ apiKey, WebSocketImpl = WebSocket, audioDurationMs
     socket.on('open', () => socket.send(JSON.stringify({
       type: 'session.start',
       session: {
-        model: 'gpt-live-1', store: false,
+        model: LIVE_MODEL, store: false,
         instructions: 'This is a brief technical connection test. Do not delegate tasks. Remain silent unless spoken to.',
         audio: { format: { type: 'audio/pcm', rate: 24000 }, output: { voice: 'marin' } },
         delegation: { type: 'client' },

@@ -17,7 +17,7 @@ Checked 18 September 2026. Assumption: outbound calls to ordinary Austrian mobil
 
 No ongoing free programmable mobile-calling service suitable for this workflow was established in this comparison. Twilio offers limited trial usage with recipient verification and other restrictions; it is not a free production customer-calling plan. Plivo advertises $10 trial credit. [Twilio trial conditions](https://www.twilio.com/docs/usage/trials/try-out-voice), [Plivo offer](https://www.plivo.com/voice/pricing/at/).
 
-The lowest carrier-cost alternative is a browser invitation, shared manually using an existing communication channel. Sending that invitation through a paid SMS API introduces an additional cost. GPT-Live itself is paid at $0.05/minute, with backend charges separate. [OpenAI model pricing](https://developers.openai.com/api/docs/models/gpt-live-1).
+The lowest carrier-cost alternative is a browser invitation, shared manually using an existing communication channel. Sending that invitation through a paid SMS API introduces an additional cost. GPT-Live itself is paid at $0.05/minute, with backend charges separate. [OpenAI model pricing](https://developers.openai.com/api/docs/models/gpt-live-1.2).
 
 ## Illustrative Twilio budget
 

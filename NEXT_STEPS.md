@@ -4,7 +4,7 @@ Documentation reviewed: **18 September 2026**. A local prototype is now availabl
 
 ## 1. Obtain the correct API credential
 
-**Create your key on the [OpenAI API keys page](https://platform.openai.com/api-keys).** There is no separate model-specific “GPT-Live key”: use an OpenAI project API key and select `gpt-live-1` when creating a Live session. The credential must remain on a trusted server. See the [API quickstart](https://developers.openai.com/api/docs/quickstart) and [GPT-Live setup guide](https://developers.openai.com/api/docs/guides/live).
+**Create your key on the [OpenAI API keys page](https://platform.openai.com/api-keys).** There is no separate model-specific “GPT-Live key”: use an OpenAI project API key and select `gpt-live-1.2` when creating a Live session. The credential must remain on a trusted server. See the [API quickstart](https://developers.openai.com/api/docs/quickstart) and [GPT-Live setup guide](https://developers.openai.com/api/docs/guides/live).
 
 1. Sign in to the [OpenAI API Platform](https://platform.openai.com/), completing account setup if necessary.
 2. Select the organization that should own and pay for this application.
@@ -20,7 +20,7 @@ Use a separate production project later to isolate access and expenditure. This 
 3. Open the development project's **Settings → Limits**. Under **Spend**, edit the monthly limit and enable **Enforce a hard limit**. Choose a small development allowance appropriate to your budget.
 4. Configure alerts below that limit. Alerts only notify; hard limits reject affected requests, and enforcement can lag slightly. Retain application-level duration and concurrency controls. See [spend limits](https://developers.openai.com/api/docs/guides/spend-limits).
 
-The published `gpt-live-1` rate is **USD 0.05 per minute**, billed per second; backend model and tool usage cost extra. Five minutes therefore costs USD 0.25 for the voice session alone, excluding telephony and other components. The free API tier is unsupported. Recheck the [model page](https://developers.openai.com/api/docs/models/gpt-live-1) before testing.
+The published `gpt-live-1.2` audio rate is **USD 0.05 per minute**, billed per second; backend model and tool usage cost extra. Five minutes therefore costs USD 0.25 for the voice session alone, excluding telephony and other components. The free API tier is unsupported. Recheck the [model page](https://developers.openai.com/api/docs/models/gpt-live-1.2) before testing.
 
 ## 3. Create and safeguard the project key
 
@@ -55,7 +55,7 @@ OpenAI SDKs read `OPENAI_API_KEY` from the environment; see the [quickstart](htt
 
 The prototype implements this connection flow. The **next verification task** is confirming a real microphone conversation and backend delegation.
 
-1. Follow the official [GPT-Live WebRTC quickstart](https://developers.openai.com/api/docs/guides/voice-webrtc?api=live) to implement its browser and trusted-server components. Use `gpt-live-1` for speech and an accessible supported backend model for delegation.
+1. Follow the official [GPT-Live WebRTC quickstart](https://developers.openai.com/api/docs/guides/voice-webrtc?api=live) to implement its browser and trusted-server components. Use `gpt-live-1.2` for speech and an accessible supported backend model for delegation.
 2. Serve the prototype on localhost, or authenticated HTTPS for a remote device. Keep the project key exclusively on the server.
 3. Use synthetic information and your own microphone for the first brief, paid test.
 4. Confirm `session.started`, bidirectional audio, interruption handling, and a successful backend result.
