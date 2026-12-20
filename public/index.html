@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>HPE Austria Marketing Agent</title>
+  <meta name="theme-color" content="#f4f6f1">
   <link rel="stylesheet" href="/styles.css">
   <script type="module" src="/app.js"></script>
   <script type="module" src="/customers.js"></script>
@@ -19,17 +20,25 @@
     <section class="session" aria-labelledby="topic-title">
       <h2 id="topic-title">Gesprächsthema und Vorstellung</h2>
       <label for="topic-select">Freigegebenes Thema</label>
-      <select id="topic-select" required><option value="">Thema wählen …</option><option value="hpe-private-cloud-ai">HPE Private Cloud AI</option><option value="hpe-alletra-mp-x10000">HPE Alletra Storage MP X10000</option><option value="hpe-cx-6300">HPE Aruba Networking CX 6300</option></select>
-      <p id="opening-preview">Guten Tag! Ich bin der HPE KI-Sprachassistent, erstellt von Werner. Darf ich mit Ihnen ein Gespräch zum Thema HPE Private Cloud AI führen? Sagen Sie bitte „Ja“, um das Gespräch zu starten.</p>
+      <select id="topic-select" aria-required="true"><option value="">Thema wählen …</option><option value="hpe-private-cloud-ai">HPE Private Cloud AI</option><option value="hpe-alletra-mp-x10000">HPE Alletra Storage MP X10000</option><option value="hpe-cx-6300">HPE Aruba Networking CX 6300</option></select>
+      <p id="opening-preview">Sobald ein Thema gewählt ist, steht hier die Vorstellung des Sprachassistenten.</p>
       <p class="hint">Der Sprachassistent spricht freundlich und respektvoll auf Deutsch. Erst nach ausdrücklicher Gesprächserlaubnis beginnt der Fachdialog. Bei Ablehnung beendet er das Gespräch.</p>
     </section>
-    <section class="session customer-panel" aria-labelledby="customers-title">
+    <section class="session" aria-labelledby="customers-title">
       <div class="session-heading"><h2 id="customers-title">Kontakte</h2><span class="badge">Private Serverdatenbank</span></div>
       <p class="hint">Gespeicherte Kontakte stehen auf jedem Gerät zur Verfügung, mit dem Sie sich anmelden.</p>
-      <form id="customer-form" novalidate>
+      <div class="customer-selection">
+        <label for="customer-select">Gespeicherten Kontakt wählen</label><select id="customer-select" disabled><option value="">Wird geladen …</option></select>
+        <dl id="customer-details" hidden><div><dt>Mobilnummer</dt><dd id="selected-mobile"></dd></div><div><dt>Produkt</dt><dd id="selected-product"></dd></div><div><dt>Kontaktfreigabe</dt><dd id="selected-permission"></dd></div><div><dt>Nachweis / Referenz</dt><dd id="selected-note"></dd></div><div><dt>Erfasst am</dt><dd id="selected-recorded"></dd></div></dl>
+        <div class="actions"><button id="activate-agent" type="button" disabled aria-describedby="calling-status">Anruf starten</button><button id="stop-call" class="secondary" type="button" disabled>Anruf beenden</button><button id="delete-customer" class="danger" type="button" disabled>Ausgewählten Kontakt löschen</button></div>
+        <p id="calling-status" role="status">Telefonanbieter wird geprüft …</p>
+        <p id="customer-status" role="status" aria-live="polite">Kontakte werden geladen …</p>
+      </div>
+      <form id="customer-form" novalidate aria-labelledby="new-contact-title">
+        <h3 id="new-contact-title">Neuen Kontakt speichern</h3>
         <div class="form-grid">
-          <div><label for="customer-name">Name</label><input id="customer-name" name="name" autocomplete="off" maxlength="120" required placeholder="Maria Muster"></div>
-          <div><label for="customer-mobile">Mobilnummer</label><input id="customer-mobile" name="mobile" type="tel" autocomplete="off" maxlength="40" required aria-describedby="mobile-help" placeholder="+43 …"><p id="mobile-help" class="field-hint">Mit Ländervorwahl eingeben, zum Beispiel +43&nbsp;664&nbsp;1234567.</p></div>
+          <div><label for="customer-name">Name</label><input id="customer-name" name="name" autocomplete="off" maxlength="120" required aria-describedby="form-status" placeholder="Maria Muster"></div>
+          <div><label for="customer-mobile">Mobilnummer</label><input id="customer-mobile" name="mobile" type="tel" autocomplete="off" maxlength="40" required aria-describedby="mobile-help form-status" placeholder="+43 …"><p id="mobile-help" class="field-hint">Mit Ländervorwahl eingeben, zum Beispiel +43&nbsp;664&nbsp;1234567.</p></div>
           <div><label for="customer-product">Produkt</label><select id="customer-product" name="product"><option value="HPE Private Cloud AI">HPE Private Cloud AI</option><option value="HPE Storage Alletra MP X10000">HPE Storage Alletra MP X10000</option><option value="HPE Networking">HPE Networking</option></select></div>
         </div>
         <label class="checkbox-label" for="contact-allowed"><input id="contact-allowed" name="contactAllowed" type="checkbox" aria-describedby="permission-help"><span>Für diese Person ist eine Kontaktfreigabe dokumentiert.</span></label>
@@ -37,14 +46,8 @@
         <textarea id="permission-note" name="permissionNote" rows="2" maxlength="500" aria-describedby="permission-help" placeholder="Quelle, Datum, Zweck oder Verweis auf den Nachweis"></textarea>
         <p id="permission-help" class="field-hint">Hier halten Sie Ihre Einschätzung und den zugehörigen Nachweis fest. Das Häkchen allein stellt weder die rechtliche Zulässigkeit her noch berechtigt es zu einem Anruf.</p>
         <button id="save-customer" type="submit">Kontakt speichern</button>
+        <p id="form-status" role="status" aria-live="polite"></p>
       </form>
-      <p id="customer-status" role="status" aria-live="polite">Kontakte werden geladen …</p>
-      <div class="customer-selection">
-        <label for="customer-select">Gespeicherten Kontakt wählen</label><select id="customer-select" disabled><option value="">Wird geladen …</option></select>
-        <dl id="customer-details" hidden><div><dt>Mobilnummer</dt><dd id="selected-mobile"></dd></div><div><dt>Produkt</dt><dd id="selected-product"></dd></div><div><dt>Kontaktfreigabe</dt><dd id="selected-permission"></dd></div><div><dt>Nachweis / Referenz</dt><dd id="selected-note"></dd></div><div><dt>Erfasst am</dt><dd id="selected-recorded"></dd></div></dl>
-        <div class="actions"><button id="activate-agent" type="button" disabled aria-describedby="calling-status">Anruf starten</button><button id="stop-call" class="secondary" type="button" disabled>Anruf beenden</button><button id="delete-customer" class="secondary" type="button" disabled>Ausgewählten Kontakt löschen</button></div>
-        <p id="calling-status" class="hint" role="status">Telefonanbieter wird geprüft …</p>
-      </div>
     </section>
     <section class="operator-heading" aria-labelledby="operator-title"><h2 id="operator-title">Sprachassistent im Browser testen</h2><p class="hint">Der Test verbindet Ihr eigenes Mikrofon mit dem Sprachassistenten. Es wird niemand angerufen, und es werden keine Kontaktdaten gesendet. Nach <span id="limit">60</span> Sekunden fordert die Seite das Ende des Tests an.</p></section>
     <section class="session" aria-labelledby="session-title">
@@ -54,7 +57,7 @@
       <label class="checkbox-label" for="test-permission"><input id="test-permission" type="checkbox"><span>Ich starte selbst diesen kostenpflichtigen Mikrofontest.</span></label>
       <p class="hint">Diese Auswahl bestätigt nur Ihren Teststart. Die gesprochene Vorstellung und Erlaubnisfrage folgen im Gespräch. Im Mikrofontest ist die Erlaubnisprüfung noch keine zuverlässig abgesicherte Audiosperre.</p>
       <div class="actions"><button id="start" type="button" disabled>Mikrofontest starten</button><button id="stop" class="secondary" type="button" disabled>Test beenden</button></div>
-      <label id="audio-label">Audio des Sprachassistenten</label><audio id="audio" aria-labelledby="audio-label" controls autoplay></audio>
+      <p id="audio-label" class="label">Audio des Sprachassistenten</p><audio id="audio" aria-labelledby="audio-label" controls autoplay></audio>
       <p class="hint">Der Mikrofonzugriff wird erst beim Start angefragt. Blockiert der Browser die Wiedergabe, die Audiosteuerung verwenden.</p>
     </section>
     <section class="notes" aria-labelledby="before-title"><h2 id="before-title">Vor dem Test</h2><ol><li>Kopfhörer verwenden und einen ruhigen Raum wählen.</li><li>Im Test keine echten Namen oder Kundendaten nennen.</li><li>Zum Beispiel „Ja, gerne.“ sagen und anschließend etwa nach den Einsatzmöglichkeiten von HPE Private Cloud AI fragen.</li></ol><p>Während des Tests wird Audio an OpenAI gesendet; dafür fallen API-Kosten an.</p></section>

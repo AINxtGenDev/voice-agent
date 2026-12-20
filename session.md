@@ -7,6 +7,7 @@ This is a public project status record. Keep credentials, customer information, 
 ## Resume Here — 2026-12-20
 
 **State:** release 0.2.1 (`9071a1a`) is deployed and verified through the public URL. It words the operator page in German only; see the 0.2.1 section below.
+- **Release 0.2.2 (polish of the operator page) is committed; its deployment is approved and follows.** See the 0.2.2 section below.
 - Release 0.2.0 (`21c825f`) before it moved the agent to `gpt-live-1.2`, updated the Private Cloud AI and X10000 knowledge to QuickSpecs V13, and put the version on the operator page; see its release section.
 - **No call has been started from the German page yet.** The microphone test on the live page is also untested.
 - A test call the same day (204 s) ran on `gpt-live-1.2` with voice `cedar` and closed cleanly, with a report written.
@@ -21,7 +22,7 @@ Re-verified on the server after the 2026-10-08 deployment:
 - UI without login 401, unsigned callback 403;
 - the opening recording is served through Caddy (200, `audio/wav`, ETag, byte-identical to Git); an unknown clip returns 404.
 
-Offline suite: 118/118 passing. The user's own untracked files (logo files, `TWILIO_SETUP.md`, `00-prompt.txt`, the two QuickSpecs PDFs) stay uncommitted.
+Offline suite: 134/134 passing. The user's own untracked files (logo files, `TWILIO_SETUP.md`, `00-prompt.txt`, the two QuickSpecs PDFs) stay uncommitted.
 
 **Working method:** after each change, a critical review subagent checks it, findings are fixed with tests, then this record is updated, committed and pushed. Production deploys need explicit approval. Every release raises the version and date in `src/release.mjs`.
 
@@ -45,9 +46,68 @@ Offline suite: 118/118 passing. The user's own untracked files (logo files, `TWI
    - CX 6300 knowledge is still QuickSpecs V46 (2026-08-03); whether HPE has a newer version was not checked.
 4. Optional: Twilio did not serve the recordings from its cache on two calls (2026-11-03). Twilio's own suggestion is to host the media in AWS S3 eu-west-1. That is not worth it while the pause feels fine.
 5. From `PRODUCT.md` (2026-12-20): reconcile the README's independence sentence with the HPE-brand decision.
-6. Release 0.2.1 (German operator page), deployed 2026-12-20:
-   - Start the next call from the new page and check the wording of the call line while it runs.
-   - Small fix for the next page change: the caption above the audio player is a `<label>`, which Chrome reports because an audio player is not a form field. Use a plain text element instead.
+6. The German operator page (releases 0.2.1 and 0.2.2):
+   - Start the next call from the page and check the wording of the call line while it runs.
+   - Check the page once on the iPhone: no zoom when a field gets the focus, and no hover look sticking to a pressed button.
+7. From the 0.2.2 polish: decide whether the page gets the HPE logo and a tab icon (see "Left as it is" in the 0.2.2 section).
+
+## Release 0.2.2: Polish of the Operator Page — 2026-12-20 (deployment approved, pending)
+
+At the operator's request (`/impeccable polish`). A final quality pass on the German operator page: the look, the wording and the call logic stay; defects in spacing, states and phone use are fixed.
+
+### Decisions by the operator
+
+- In the „Kontakte“ card, choosing a contact and the call buttons come first; the form for a new contact comes below.
+- Deploy 0.2.2 after tests and review, then test it on the live page.
+
+### Change
+
+- **Order of the „Kontakte“ card:** contact selection, details, call buttons and call status first, then „Neuen Kontakt speichern“. On a phone „Anruf starten“ was about 1,900 px down the page; it is now about 1,300 px with a contact selected. The form reports next to its own save button.
+- **Spacing:** the two top cards no longer touch; headings, labels and fields that were stuck together have space; the browser-test section is set further apart.
+- **Phone use:**
+  - Field text is 16 px. Below that, Safari on the iPhone zooms the page when a field gets the focus (known behaviour, not re-tested on an iPhone here).
+  - Hover styles apply only where a pointer can hover, so they no longer stick to the last pressed button.
+  - Checkbox rows and the footer link are at least 44 px high, and no text is below 12 px.
+  - Up to 640 px the call buttons stack.
+- **Contrast:** field borders went from 1.93:1 to 3.47:1 on the white card.
+- **States:**
+  - Error messages are brick red, and a wrong form field is marked. The form message names the field that is wrong.
+  - While the first answer about the telephone provider is pending, the page says „Telefonanbieter wird geprüft …“. Before, it showed „Anrufstatus unbekannt“ for a moment on every load.
+  - Before a topic is chosen, the preview no longer shows the HPE Private Cloud AI sentence.
+  - „Ausgewählten Kontakt löschen“ stands apart from the call buttons and is toned as the one destructive action.
+- **Microphone test:** a start that failed or was cancelled keeps its message when the server still reports an earlier test as closed. Before, a denied microphone ended as „Beendet“. A test that closes later is still shown, with its usage.
+- **Accessibility:**
+  - The caption above the audio player is no longer a `<label>`.
+  - The topic selection is no longer reported as invalid from the start.
+  - The form fields are tied to the form message.
+  - Status lines are written only when their text changes.
+- Version line: `Version 0.2.2 · 2026-12-20 · Modell gpt-live-1.2 · Wissensstand hpe-curated-2026-12-20-v4`.
+
+### Review and tests
+
+- **Critical review subagent:** no blocker, and call safety holds (two fast presses sent one start request). Findings, all fixed with tests:
+  - The first version of the microphone-test fix could leave „Server nicht erreichbar“ on the badge after the server answered again, and could hide a test that the server ran and closed after a lost answer. The page now remembers which closed test was already there and suppresses only that one.
+  - A message still said to wait for the call status „unten“, although the call line is now above it.
+  - The two message lines could contradict each other: an outdated list size after a save, and „Es wurde kein Anruf gestartet.“ staying while a call rang.
+  - A topic chosen before the topics had loaded showed a load error that stayed.
+  - Eleven deliberate breakages passed the first tests.
+  - Smaller points: the delete button wrapping alone between 481 and 640 px, a dead style rule, disabled fields too faint to read the called contact's name, and two blocked states that looked like „Bereit“.
+- **Tests:** offline suite 134/134 passing (118 before). The page tests grew from 12 to 28. On a scratch copy, 25 deliberate breakages each made a test fail.
+- **Checked in a browser** against a scratch server with made-up contacts and a fake telephone provider, at 320, 390, 560 and 1280 px: no horizontal overflow; states seen: ready, call running, no provider, contact without permission, wrong form input.
+- Impeccable's detector reported one finding during the work (heading sizes too close when the form heading was 15 px). The form heading now has the card heading's size in a lighter weight, and the detector reports nothing.
+- **Not verified:** Safari on an iPhone, Firefox, screen-reader output, and the hover and pressed look of the buttons.
+
+### Left as it is
+
+- The browser's own texts follow the browser's language: the two buttons of the delete confirmation and the audio controls.
+- The contact form's product names still differ from the topic names; they are stored values.
+- The page has no tab icon, so the browser logs one 404 for it. An icon needs an image file and an entry in the server's list of files; which image is a brand decision.
+- [PRODUCT.md](PRODUCT.md) records the page as HPE-branded, but the page shows only the text „HPE AUSTRIA / MARKETING AGENT“ and no logo. Adding it is design work beyond a polish pass.
+- While its player is empty, Chrome names the audio player "Unable to play media." whatever caption it has.
+
+### Deployment
+
+- **Not deployed yet.** The operator approved the deployment on 2026-12-20; it follows this commit. Rollback is the 0.2.1 image, which is tagged before the restart.
 
 ## Release 0.2.1: German Operator Page — 2026-12-20 (deployed)
 
@@ -88,10 +148,10 @@ At the operator's request (`/impeccable clarify`). Wording only: layout, colours
 
 ### Left as it is
 
-- When the server reports the state `closed`, a start error in the microphone test is overwritten within one poll (a denied microphone ends as „Beendet“). This predates the change.
+- When the server reports the state `closed`, a start error in the microphone test is overwritten within one poll (a denied microphone ends as „Beendet“). This predates the change. **Fixed in 0.2.2.**
 - The browser's own texts follow the browser's language: the two buttons of the delete confirmation and the audio controls.
 - The contact form's product names differ from the topic names ("HPE Storage Alletra MP X10000" and "HPE Networking" against "HPE Alletra Storage MP X10000" and "HPE Aruba Networking CX 6300"). They are stored values, so they were not renamed.
-- The opening preview shows the HPE Private Cloud AI sentence before a topic is chosen.
+- The opening preview shows the HPE Private Cloud AI sentence before a topic is chosen. **Fixed in 0.2.2.**
 
 ### Deployment
 
@@ -105,7 +165,7 @@ At the operator's request (`/impeccable clarify`). Wording only: layout, colours
   - one recording is served byte-identical to the file in Git.
 - Checked in a browser with login, at desktop width: German page, the version line `Version 0.2.1 · 2026-12-20 · Modell gpt-live-1.2 · Wissensstand hpe-curated-2026-12-20-v4`, microphone test „Bereit“, no horizontal overflow, no leftover English in the visible text.
 - **Not verified on the live page:** a call started from it, the microphone test, phone width (the files are the ones checked at 360 px on the scratch server), and screen-reader output.
-- **Found during the check:** Chrome reports "No label associated with a form field" for the caption above the audio player. The player still gets its name from that caption; the element type is wrong. See next step 6.
+- **Found during the check:** Chrome reports "No label associated with a form field" for the caption above the audio player. The player still gets its name from that caption; the element type is wrong. **Fixed in 0.2.2.**
 - **Rollback:** tag `rollback-21c825f` as the running image again, restart the app container without building, and set the server's clone back to `21c825f`.
 
 ## PRODUCT.md for Design Work — 2026-12-20

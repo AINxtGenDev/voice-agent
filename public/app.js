@@ -7,9 +7,17 @@ const terminalStates = new Set(['idle', 'closed']);
 // Phases that give way to 'Bereit' once the server is idle. `checking` is also the initial badge text in index.html.
 const waiting = { checking: 'Server wird geprüft', unavailable: 'Server nicht erreichbar', busy: 'Server beschäftigt' };
 
+// Phases that mean something went wrong; the badge and the message take the error tone.
+const failures = new Set(['Keine Verbindung', 'Abschluss unbestätigt', waiting.unavailable]);
+// closedId: the closed test the server last reported. earlierClosedId: the one that was already closed when a start
+// failed or was cancelled on this page. Its 'closed' and its usage must not replace the message of that attempt;
+// any other closed test is a new outcome and is shown.
+let closedId = null;
+let earlierClosedId = null;
 function display(phase, message) {
   elements.phase.textContent = phase;
   elements.status.textContent = message;
+  elements.phase.dataset.tone = elements.status.dataset.tone = failures.has(phase) ? 'error' : '';
 }
 function buttons() {
   elements.start.disabled = Boolean(current) || !terminalStates.has(serverState) || !elements['test-permission'].checked || !elements['topic-select'].value;
@@ -88,6 +96,7 @@ function stop(run, message = 'Der Test wird beendet.') {
   if (run.id) void backendClose(run.id);
   if (!run.id && !run.creating) {
     cleanup(run);
+    earlierClosedId = closedId;
     display('Abgebrochen', 'Test abgebrochen. Das Mikrofon ist aus.');
     return;
   }
@@ -208,6 +217,7 @@ async function start() {
       stop(run, 'Verbindung fehlgeschlagen. Der Test wird beendet und der Abschluss geprüft.');
     } else {
       cleanup(run);
+      earlierClosedId = closedId;
       // Only this file's own errors (name 'Error') carry German text; browser errors are worded here.
       display('Keine Verbindung', error.name === 'NotAllowedError'
         ? 'Der Mikrofonzugriff wurde verweigert. Zugriff im Browser erlauben und erneut versuchen.'
@@ -230,10 +240,12 @@ async function poll() {
       maximumSeconds = result.maxDurationSeconds;
       elements.limit.textContent = String(maximumSeconds);
     }
-    if (!current || result.id === current.id) showUsage(result.usage, result.state === 'closed');
+    closedId = result.state === 'closed' ? result.id ?? null : null;
+    const earlier = !current && earlierClosedId !== null && closedId === earlierClosedId;
+    if (current ? result.id === current.id : !earlier) showUsage(result.usage, result.state === 'closed');
     if (current?.id && result.id === current.id && ['closed', 'unconfirmed'].includes(result.state)) {
       finish(current, result.state === 'closed');
-    } else if (!current && result.state === 'closed') {
+    } else if (!current && result.state === 'closed' && !earlier) {
       display('Beendet', 'Der Server hat das Ende des Tests bestätigt.');
     } else if (!current && result.state === 'idle' && Object.values(waiting).includes(elements.phase.textContent)) {
       display('Bereit', 'Der Test kann starten. Das Mikrofon ist aus.');
@@ -247,7 +259,10 @@ async function poll() {
     if (current !== observed) return;
     serverState = 'unknown';
     if (current) stop(current, 'Der Server ist nicht erreichbar. Der Test wird beendet.');
-    else display(waiting.unavailable, 'Diese Seite geöffnet lassen. Sie verbindet sich neu, sobald der Server wieder antwortet.');
+    else {
+      earlierClosedId = null; // This message replaces the one of the failed start, so the server's next answer is shown again.
+      display(waiting.unavailable, 'Diese Seite geöffnet lassen. Sie verbindet sich neu, sobald der Server wieder antwortet.');
+    }
     buttons();
   } finally { polling = false; }
 }

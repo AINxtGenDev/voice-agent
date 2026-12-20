@@ -2,6 +2,7 @@ const ui = Object.fromEntries([
   'customer-form', 'customer-name', 'customer-mobile', 'customer-product', 'contact-allowed', 'permission-note',
   'save-customer', 'customer-status', 'customer-select', 'customer-details', 'selected-mobile', 'selected-product',
   'selected-permission', 'selected-note', 'selected-recorded', 'activate-agent', 'delete-customer', 'calling-status', 'stop-call', 'topic-select',
+  'form-status', 'opening-preview',
 ].map(id => [id, document.getElementById(id)]));
 let customers = [];
 let busy = false;
@@ -9,6 +10,7 @@ let providerConfigured = false;
 let providerReason = 'Telefonanbieter ist nicht eingerichtet.';
 let call = null;
 let callStatusKnown = false;
+let callStatusChecked = false; // False until the first answer or failure, so loading is not reported as an unknown status.
 let pollingCall = false;
 let pendingRequest = null;
 let listVersion = 0; // Bumped by local saves/deletes so an older list response cannot overwrite them.
@@ -22,7 +24,23 @@ const liveStates = { 'not-started': 'nicht gestartet', connecting: 'verbindet', 
 
 
 function selected() { return customers.find(customer => customer.id === ui['customer-select'].value); }
-function status(message) { ui['customer-status'].textContent = message; }
+// `error` gives the line the error tone; the wording itself always names the problem.
+// Written only on a change: the lines are live regions, and the call line is rendered again with every poll.
+function say(line, message, error = false) {
+  const tone = error ? 'error' : '';
+  if (line.textContent !== message) line.textContent = message;
+  if (line.dataset.tone !== tone) line.dataset.tone = tone;
+}
+function status(message, error) { say(ui['customer-status'], message, error); }
+function formStatus(message, error) { say(ui['form-status'], message, error); }
+// The line under the call buttons starts with the size of the list. Once the list changes, that text is renewed,
+// but only while it is still showing: a message about a call or a deletion stays.
+let listMessage = null;
+function showListSize() {
+  if (listMessage !== null && ui['customer-status'].textContent !== listMessage) return;
+  listMessage = customers.length === 1 ? '1 Kontakt geladen.' : customers.length ? `${customers.length} Kontakte geladen.` : 'Noch keine Kontakte. Unten den ersten Kontakt speichern.';
+  status(listMessage);
+}
 async function api(path, payload) {
   let response;
   let body;
@@ -38,7 +56,7 @@ async function api(path, payload) {
   } catch {
     // A network failure, a timeout or a non-JSON answer; the browser's own error text is English.
     // After a call start the outcome is unknown, so that text must not suggest another attempt.
-    throw new Error(path === '/api/calls' ? 'Keine Antwort vom Server. Ob der Anruf gestartet wurde, ist ungeklärt. Den Anrufstatus unten abwarten.'
+    throw new Error(path === '/api/calls' ? 'Keine Antwort vom Server. Ob der Anruf gestartet wurde, ist ungeklärt. Den Anrufstatus abwarten.'
       : 'Keine gültige Antwort vom Server. Verbindung prüfen und erneut versuchen.');
   }
   if (!response.ok) {
@@ -73,12 +91,16 @@ function renderSelection() {
     const date = new Date(customer.recordedAt);
     ui['selected-recorded'].textContent = Number.isNaN(date.getTime()) ? 'Nicht verfügbar' : date.toLocaleString('de-AT');
   }
-  ui['calling-status'].textContent = !callStatusKnown ? 'Anrufstatus unbekannt. Neue Anrufe bleiben gesperrt.'
-    : callBlocked() ? `Anruf: ${callStates[call.state] ?? call.state}. Sprachdienst: ${liveStates[call.liveState] ?? call.liveState}. Neue Anrufe bleiben gesperrt, bis der Abschluss bestätigt ist.`
-    : pendingRequest ? 'Ausgang der Anfrage ungeklärt. Ein erneuter Versuch löst keinen zweiten Anruf aus.'
-    : !providerConfigured ? `${providerReason} Es kann kein Anruf gestartet werden.`
-    : !ui['topic-select'].value || !customer ? 'Thema und Kontakt wählen, dann „Anruf starten“ drücken.'
-      : !customer.contactAllowed ? 'Für einen Anruf muss die Kontaktfreigabe dokumentiert sein.' : 'Bereit. „Anruf starten“ ruft den ausgewählten Kontakt an.';
+  // Each state with its tone: the error tone marks the states in which the page cannot say or do what it should.
+  const [message, error] = !callStatusChecked ? ['Telefonanbieter wird geprüft …', false]
+    : !callStatusKnown ? ['Anrufstatus unbekannt. Neue Anrufe bleiben gesperrt.', true]
+    : callBlocked() ? [`Anruf: ${callStates[call.state] ?? call.state}. Sprachdienst: ${liveStates[call.liveState] ?? call.liveState}. Neue Anrufe bleiben gesperrt, bis der Abschluss bestätigt ist.`, false]
+    : pendingRequest ? ['Ausgang der Anfrage ungeklärt. Ein erneuter Versuch löst keinen zweiten Anruf aus.', true]
+    : !providerConfigured ? [`${providerReason} Es kann kein Anruf gestartet werden.`, true]
+    : !ui['topic-select'].value || !customer ? ['Thema und Kontakt wählen, dann „Anruf starten“ drücken.', false]
+    : !customer.contactAllowed ? ['Für einen Anruf muss die Kontaktfreigabe dokumentiert sein.', false]
+    : ['Bereit. „Anruf starten“ ruft den ausgewählten Kontakt an.', false];
+  say(ui['calling-status'], message, error);
 }
 function renderList(preferredId = ui['customer-select'].value) {
   ui['customer-select'].replaceChildren();
@@ -97,25 +119,34 @@ function renderList(preferredId = ui['customer-select'].value) {
 }
 ui['customer-select'].addEventListener('change', () => { renderSelection(); if (refreshAfterSelect) void refreshCustomers({ evenIfFocused: true }); });
 ui['customer-select'].addEventListener('blur', () => { if (refreshAfterSelect) void refreshCustomers({ evenIfFocused: true }); });
-let topics = [];
-ui['topic-select'].addEventListener('change', () => {
-  const topic = topics.find(item => item.id === ui['topic-select'].value);
-  if (topic) document.getElementById('opening-preview').textContent = topic.opening;
-  renderSelection();
-});
+let topics = null; // null until /api/topics has answered; empty if it failed.
+const previewHint = ui['opening-preview'].textContent;
+// Also called when the topics arrive: a topic can be chosen, or restored by the browser, before that.
+function renderPreview() {
+  const chosen = ui['topic-select'].value;
+  const topic = topics?.find(item => item.id === chosen);
+  ui['opening-preview'].textContent = topic ? topic.opening : !chosen ? previewHint
+    : topics ? 'Die Vorstellung zu diesem Thema konnte nicht geladen werden.' : 'Die Vorstellung wird geladen …';
+}
+ui['topic-select'].addEventListener('change', () => { renderPreview(); renderSelection(); });
+for (const field of [ui['customer-name'], ui['customer-mobile']]) field.addEventListener('input', () => field.removeAttribute('aria-invalid'));
 ui['customer-form'].addEventListener('submit', async event => {
   event.preventDefault();
   if (busy) return;
   const name = ui['customer-name'].value.trim();
   const mobile = ui['customer-mobile'].value.replace(/[\s()-]/g, '');
-  if (!name || !/^\+[1-9][0-9]{7,14}$/.test(mobile)) {
-    status('Bitte einen Namen und eine Mobilnummer mit Ländervorwahl eingeben: ein + und danach 8 bis 15 Ziffern.');
-    (!name ? ui['customer-name'] : ui['customer-mobile']).focus();
+  const invalid = [!name && ui['customer-name'], !/^\+[1-9][0-9]{7,14}$/.test(mobile) && ui['customer-mobile']].filter(Boolean);
+  for (const field of [ui['customer-name'], ui['customer-mobile']]) field.removeAttribute('aria-invalid');
+  if (invalid.length) {
+    for (const field of invalid) field.setAttribute('aria-invalid', 'true');
+    formStatus(invalid.length === 2 ? 'Bitte einen Namen und eine Mobilnummer mit Ländervorwahl eingeben: ein + und danach 8 bis 15 Ziffern.'
+      : !name ? 'Bitte einen Namen eingeben.' : 'Bitte die Mobilnummer mit Ländervorwahl eingeben: ein + und danach 8 bis 15 Ziffern.', true);
+    invalid[0].focus();
     return;
   }
   busy = true;
   renderSelection();
-  status('Kontakt wird gespeichert …');
+  formStatus('Kontakt wird gespeichert …');
   try {
     const result = await api('/api/customers', {
       name, mobile, product: ui['customer-product'].value, contactAllowed: ui['contact-allowed'].checked,
@@ -125,8 +156,12 @@ ui['customer-form'].addEventListener('submit', async event => {
     customers.unshift(result.customer); // Server order: newest first.
     ui['customer-form'].reset();
     renderList(result.customer.id);
-    status('Kontakt gespeichert. Es wurde kein Anruf gestartet.');
-  } catch (error) { status(error.message || 'Der Kontakt konnte nicht gespeichert werden.'); }
+    showListSize();
+    formStatus('Kontakt gespeichert. Es wurde kein Anruf gestartet.');
+  } catch (error) {
+    formStatus(error.message || 'Der Kontakt konnte nicht gespeichert werden.', true);
+    if (error.status === 409) ui['customer-mobile'].setAttribute('aria-invalid', 'true'); // The number is already saved.
+  }
   finally { busy = false; renderSelection(); }
 });
 ui['delete-customer'].addEventListener('click', async () => {
@@ -135,6 +170,7 @@ ui['delete-customer'].addEventListener('click', async () => {
   if (!window.confirm(`Kontakt „${customer.name}“ löschen? Das lässt sich nicht rückgängig machen.`)) return;
   busy = true;
   renderSelection();
+  formStatus(''); // An earlier form message may be about the contact that is now deleted.
   try {
     await api('/api/customers/delete', { id: customer.id });
     listVersion++;
@@ -142,7 +178,7 @@ ui['delete-customer'].addEventListener('click', async () => {
     renderList();
     status('Kontakt gelöscht.');
   } catch (error) {
-    status(error.message || 'Der Kontakt konnte nicht gelöscht werden.');
+    status(error.message || 'Der Kontakt konnte nicht gelöscht werden.', true);
     if (error.status === 404) { busy = false; await refreshCustomers({ evenIfFocused: true }); }
   }
   finally { busy = false; renderSelection(); }
@@ -152,6 +188,7 @@ ui['activate-agent'].addEventListener('click', async () => {
   if (busy || callBlocked() || !providerConfigured || !ui['topic-select'].value || !customer?.contactAllowed) return;
   busy = true;
   renderSelection();
+  formStatus(''); // "Es wurde kein Anruf gestartet." is no longer true from here on.
   try {
     pendingRequest ??= { customerId: customer.id, topicId: ui['topic-select'].value, requestId: crypto.randomUUID() };
     const result = await api('/api/calls', pendingRequest);
@@ -161,7 +198,7 @@ ui['activate-agent'].addEventListener('click', async () => {
     status(call?.finalized ? `Kein neuer Anruf. Diese Anfrage ist bereits abgeschlossen: ${callStates[call.state] ?? call.state}.`
       : 'Anruf gestartet. Verbindungsaufbau und Ende des Anrufs werden überwacht.');
   } catch (error) {
-    status(error.message || 'Der Anruf konnte nicht gestartet werden.');
+    status(error.message || 'Der Anruf konnte nicht gestartet werden.', true);
     // 404: the contact was deleted elsewhere; no call was placed, so the request can be dropped.
     if (error.status === 404) { pendingRequest = null; busy = false; await refreshCustomers({ evenIfFocused: true }); }
   }
@@ -176,7 +213,7 @@ ui['stop-call'].addEventListener('click', async () => {
     const result = await api('/api/calls/stop', {});
     call = result.call;
     status(call?.finalized ? 'Ende des Anrufs bestätigt.' : 'Beenden angefordert; der Abschluss wird geprüft.');
-  } catch { status('Ende des Anrufs nicht bestätigt. Status prüfen; keinen weiteren Anruf starten.'); }
+  } catch { status('Ende des Anrufs nicht bestätigt. Status prüfen; keinen weiteren Anruf starten.', true); }
   finally { busy = false; await pollCalling(); renderSelection(); }
 });
 
@@ -190,25 +227,26 @@ async function pollCalling() {
     call = result.call ?? null;
     callStatusKnown = true;
   } catch { callStatusKnown = false; }
-  finally { pollingCall = false; renderSelection(); }
+  finally { callStatusChecked = true; pollingCall = false; renderSelection(); }
 }
 
 async function initialize() {
   busy = true;
   renderSelection();
-  api('/api/topics').then(result => { topics = result.topics; }).catch(() => {});
+  api('/api/topics').then(result => { topics = result.topics; }).catch(() => { topics = []; }).finally(renderPreview);
   const results = await Promise.allSettled([api('/api/customers'), api('/api/calling-status')]);
   if (results[0].status === 'fulfilled') {
     customers = results[0].value.customers;
     renderList();
-    status(customers.length === 1 ? '1 Kontakt geladen.' : customers.length ? `${customers.length} Kontakte geladen.` : 'Noch keine Kontakte. Oben den ersten Kontakt speichern.');
-  } else status('Kontakte konnten nicht geladen werden. Seite neu laden; bleibt der Fehler, den Server prüfen.');
+    showListSize();
+  } else status('Kontakte konnten nicht geladen werden. Seite neu laden; bleibt der Fehler, den Server prüfen.', true);
   if (results[1].status === 'fulfilled') {
     callStatusKnown = true;
     call = results[1].value.call ?? null;
     providerConfigured = results[1].value.configured === true;
     providerReason = results[1].value.reason || providerReason;
   } else providerReason = 'Status des Telefonanbieters nicht verfügbar.';
+  callStatusChecked = true;
   busy = false;
   renderSelection();
 }
@@ -227,6 +265,7 @@ async function refreshCustomers({ evenIfFocused = false } = {}) {
     if (JSON.stringify(latest) === JSON.stringify(customers)) return;
     customers = latest;
     renderList();
+    showListSize();
   } catch { /* The next refresh retries; existing records stay visible. */ }
   finally { refreshingCustomers = false; }
 }

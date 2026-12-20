@@ -95,5 +95,5 @@ From the repository, except the page language and the open decisions.
 ## Accessibility & Inclusion
 
 - **Repository rules ([AGENTS.md](AGENTS.md)).** Keep semantic markup, responsive layouts and visible keyboard focus.
-- **Checked so far.** The page was checked at 320 px and 360 px width without horizontal overflow.
+- **Checked so far.** In release 0.2.2 the page was checked at 320, 390, 560 and 1280 px width without horizontal overflow. Text reaches 4.5:1 contrast and field borders 3:1; controls are at least 44 px high; errors are worded, not only coloured.
 - **Open.** No formal standard, such as a WCAG level, has been chosen.
