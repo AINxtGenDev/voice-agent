@@ -1,16 +1,15 @@
 # Session Status
 
-Updated: 2026-11-03 (Europe/Vienna).
+Updated: 2026-12-20 (Europe/Vienna).
 
 This is a public project status record. Keep credentials, customer information, recipient numbers, message identifiers, private file paths, and operational configuration outside this file and Git. A detailed private handoff has been preserved outside the repository.
 
-## Resume Here — 2026-11-03
+## Resume Here — 2026-12-20
 
-**State:** `05bcc7a` (Twilio may cache the recordings) was deployed on 2026-11-03 and verified through the public URL; see below.
-- Two test calls followed the same evening (243 s and 128 s). Both were clean, with no errors or Live drops. The operator found the pause after „Ja“ fine.
-- Twilio did not serve the recordings from its cache in either call, so the change saves nothing measurable yet.
-- The host came back on its own after a reboot on 2026-11-01.
-- Real calls since the last deployment: 2026-10-15, 2026-10-21 and the two on 2026-11-03, all without errors.
+**State:** release 0.2.0 is on `main` but **not deployed**. It moves the agent to `gpt-live-1.2`, updates the Private Cloud AI and X10000 knowledge to QuickSpecs V13, and shows the version on the operator page; see the release section below.
+- The server still runs `05bcc7a` (deployed 2026-11-03) with `gpt-live-1`, which OpenAI shuts down on 2027-06-01.
+- Read-only server check on 2026-12-20: both containers up, telephony configured, no call reserved, working tree clean. The host had rebooted at 04:00 that day and the stack came back on its own.
+- Real calls since the 2026-11-03 deployment: the two test calls of that evening (243 s and 128 s), both clean. The server log was not checked for later calls.
 
 Re-verified on the server after the 2026-10-08 deployment:
 - 13 recordings are in the container;
@@ -19,9 +18,9 @@ Re-verified on the server after the 2026-10-08 deployment:
 - UI without login 401, unsigned callback 403;
 - the opening recording is served through Caddy (200, `audio/wav`, ETag, byte-identical to Git); an unknown clip returns 404.
 
-Offline suite: 98/98 passing. The user's own untracked files (logo files, `TWILIO_SETUP.md`, `00-prompt.txt`) stay uncommitted.
+Offline suite: 106/106 passing. The user's own untracked files (logo files, `TWILIO_SETUP.md`, `00-prompt.txt`, the two QuickSpecs PDFs) stay uncommitted.
 
-**Working method:** after each change, a critical review subagent checks it, findings are fixed with tests, then this record is updated, committed and pushed. Production deploys need explicit approval.
+**Working method:** after each change, a critical review subagent checks it, findings are fixed with tests, then this record is updated, committed and pushed. Production deploys need explicit approval. Every release raises the version and date in `src/release.mjs`.
 
 **Verified 2026-10-08 on a real call** (operator's own number, HPE Private Cloud AI, operator-run):
 - The operator reported the call as OK. Twilio fetched and played the `<Play>` recordings over port 10556.
@@ -29,6 +28,7 @@ Offline suite: 98/98 passing. The user's own untracked files (logo files, `TWILI
 - One delegation happened. The call ended at 220 s (Twilio `completed`) with `session.closed`, a clean finalize, and a report written.
 
 **Next steps (pending the operator):**
+0. Approve the deployment of release 0.2.0 and a test call. On that call, judge by ear whether the greeting and the conversation still sound like one voice, and check the log for the resolved model and voice.
 1. GDPR decision: the opening no longer tells callers about the written summary, but a report is still written (see below).
 2. Follow-up-meeting request in the 2026-10-21 report: the requested week (from 2026-10-27) has passed. Check whether a proposal was sent, and verify the e-mail address first.
 3. Earlier open items:
@@ -36,7 +36,85 @@ Offline suite: 98/98 passing. The user's own untracked files (logo files, `TWILI
    - Reliability of spoken e-mail addresses.
    - Upload of the `hpe-quickspecs` skill.
    - Measure the real per-call cost.
+   - CX 6300 knowledge is still QuickSpecs V46 (2026-08-03); whether HPE has a newer version was not checked.
 4. Optional: Twilio did not serve the recordings from its cache on two calls (2026-11-03). Twilio's own suggestion is to host the media in AWS S3 eu-west-1. That is not worth it while the pause feels fine.
+
+## Release 0.2.0: GPT-Live 1.2, QuickSpecs V13, Version on the Page — 2026-12-20
+
+At the operator's request. Three changes, one release.
+
+### Live model: `gpt-live-1` → `gpt-live-1.2`
+
+- **Why:** the agent ran `gpt-live-1`, which OpenAI deprecated on 2026-12-01 and shuts down on **2027-06-01** ([deprecations](https://developers.openai.com/api/docs/deprecations)). The page names `gpt-live-1.1` as replacement; the operator chose the newer `gpt-live-1.2` ([announcement](https://openai.com/index/introducing-gpt-live-1-2/), 2026-12-18).
+- **Checked first:**
+  - The project key lists `gpt-live-1`, `gpt-live-1.1`, `gpt-live-1.2` and `gpt-live-transcribe` (`GET /v1/models`, HTTP 200, 95 models). This supersedes the 2026-10-20 entry below.
+  - Audio costs the same, $0.05 per active minute ([pricing](https://developers.openai.com/api/docs/pricing)). Live video ($0.07) is not used.
+  - Two short Live sessions on `gpt-live-1.2` with the agent's exact telephone settings started and closed cleanly. The server echoed model `gpt-live-1.2`, voice `cedar`, `audio/pcmu` at 8000 Hz, `store: false`, Responses delegation to `gpt-5.6-terra` and `speech_eagerness: medium`.
+  - The second session stayed open for 7 s, because Live validates the backend settings only after startup. No `error` event came; it closed with reason `close_requested` (6 s billed). A session expires after 2 hours, well above the 15-minute call limit.
+  - The docs name no breaking change. The voice table in the [conversations guide](https://developers.openai.com/api/docs/guides/live-conversations) lists 38 voices without `cedar` or the default `marin`, so the session above is the evidence that `cedar` works. Whether it sounds the same as on `gpt-live-1` is for the operator to judge on a call.
+- **Change:**
+  - Two constants, `LIVE_MODEL` and `LIVE_VOICE`, now name the model and the telephone voice once. Calls, the browser test, the recording script and the check scripts use them.
+  - A recording's file name now follows the model and the voice as well as the text. Recordings made with another model or voice are not found, and telephony refuses to start until they are re-recorded. This keeps one voice from greeting to goodbye.
+  - All 13 sentences were re-recorded on `gpt-live-1.2` with `cedar`. Each passed the word-for-word transcript check at the first attempt. The 13 old recordings were removed.
+  - The recording script now also rejects a take when the session did not resolve to the expected model and voice, or when the capture stopped less than 150 ms after the voice (a cut-off ending). It waits 3 s after the transcript instead of 1.5 s.
+  - One sentence (the identity clarification for CX 6300) had only 18 ms of silence after the voice, so its ending was at risk. It was re-recorded and now has 150 ms, like the other 12.
+  - Live time for all recordings and checks: about 140 s, roughly $0.12.
+  - The new recordings total 110.4 s against 105.7 s before. One opening is 2.8 s longer (14.3 s). No recording has a pause longer than 0.55 s inside.
+  - Each call's log now shows the model, voice and expiry the provider resolved at `live.session.started`, and the reason at `live.session.closed`.
+- **Not used:** the new `session.speech_eagerness` setting (how quickly the model replies; default `medium`) and the three new German voices (`nuri`, `juni`, `flitz`).
+
+### HPE knowledge: QuickSpecs V13 for Private Cloud AI and X10000
+
+- **Before:** Private Cloud AI V11 (2026-07-06), X10000 V11 (2026-09-08), CX 6300 V46 (2026-08-03).
+- **Now:** Private Cloud AI **V13 (2026-12-07)** and X10000 **V13 (2026-11-02)**. CX 6300 stays at V46 at the operator's request and was not re-reviewed; whether HPE has a newer CX 6300 version was not checked.
+- HPE refuses command-line and automated-browser downloads of the PDFs. The operator downloaded both; they stay uncommitted.
+- Every fact of both products was checked against the new PDF: the quote is on a cited page word for word, and every number is on the cited pages. 46 facts now (15, 17 and 14). Knowledge version: `hpe-curated-2026-12-20-v4`.
+- **Private Cloud AI:**
+  - Small and the RTX Expansion Rack are now available air-gapped; only the Developer System is not.
+  - Expansion-rack worker nodes are listed with 2 Xeon 64-core CPUs each (before: 86-core).
+  - Air-gapped is offered with Alletra X10000 storage.
+  - New facts: the shared responsibility model, and what changed in versions 12 and 13.
+- **X10000:**
+  - Data Intelligence Node: two variants (DL380 Gen11 with 2 L40S; DL380a Gen12 with up to 8 RTX PRO 6000), as one node or a three-node cluster. Before: one L40S node at most.
+  - Data protection accelerator: 2 PB licence per node.
+  - Replication is described as bi-directional asynchronous (before: active/active).
+  - Tech Care comes as Essential and Critical (before: Essential only), in a fact of its own.
+  - Juniper QFX5130 and QFX5241 are validated for S3 over RDMA, next to NVIDIA Spectrum.
+  - New facts: external key management (Thales CipherTrust Manager, Utimaco), and what changed in versions 12 and 13.
+  - Removed: the sentence that limits rise with future software versions; it is no longer in the document.
+- **Both documents contradict themselves in places.** X10000 V13 does so on shelves (16 or 8) and accelerator nodes (4, 8 or 10 plus 2), among others. The facts follow the specification tables and the change note; the accelerator fact names its contradiction instead of picking a number. The full list with page references is in [LOCAL_DEVELOPMENT.md](LOCAL_DEVELOPMENT.md).
+- **Search change:** a Private Cloud AI question that names updates, firmware or installation still gets no operating instructions, but it now gets the responsibility fact when it asks who is responsible. Before, every such question was answered with "not reviewed".
+
+### Version on the operator page
+
+- The page shows one line under the header: `Version 0.2.0 · 2026-12-20 · Model gpt-live-1.2 · Knowledge hpe-curated-2026-12-20-v4`. These are the release number, release date, Live model and knowledge version of the running server (`GET /api/version`).
+- Version and date live in `src/release.mjs` and are raised by hand with every release. The model and knowledge version come from the code, so they cannot go stale.
+- Checked in a browser against a scratch server before the labels "Model" and "Knowledge" were added: the line showed at desktop width and at 360 px without horizontal overflow. The labelled line was not re-checked in a browser.
+
+### Reviews and tests
+
+- **Critical review subagent, model switch:** no blockers. It confirmed that no old model name or recording name is left in the runtime code, that every Live event the code sends or handles still has the same shape in today's docs, and that all 13 recordings are valid 8 kHz μ-law WAV files with no orphans. Findings, all fixed with tests:
+  - the voice was not bound to the recordings the way the model was (now both are, and a test rejects a second literal);
+  - one recording ended 18 ms after the voice, and the script could not detect a cut-off take (check added, sentence re-recorded);
+  - the resolved model and voice were never logged (now logged per call);
+  - backend settings are validated only after startup (covered by the 7 s session above; a test call remains the final proof);
+  - several documents still named `gpt-live-1` (corrected).
+- **Critical review subagent, knowledge and version line:** it read all 31 facts of both products against their pages. It found the mechanical check passing but three statements that could mislead a caller, plus weaker points. All are fixed with tests:
+  - the responsibility fact stated the HPE runbook and download links for every variant; HPE lists them only for connected Small, Medium and Large systems;
+  - CPU counts had lost "per node" (expansion racks, Small, Medium, Large);
+  - the two "what's new" facts did not name their product, so one could answer for the other;
+  - the Tech Care times lacked HPE's conditions (reported by telephone, priority 1 and 2, covered hardware);
+  - the X10000 "what's new" fact dated native NFS and 400 GbE to version 12, although the document had them earlier;
+  - search terms matched unrelated questions ("schlüsselfertig" found key management, "Aufgaben" found responsibility, "neues Rechenzentrum" found "what's new");
+  - the release number first lived in `package.json`, which would have re-run `npm ci` on every deployment; it moved to `src/release.mjs`.
+- **Not done from the reviews:** no fact covers KV cache, Catalyst Store limits or DMR options. "Welche Server sind in der Large-Konfiguration?" still returns the three size facts and cuts the platform fact; that ordering predates this change.
+- **Limit of the tests:** the repository cannot compare facts with the PDFs, because the PDFs are not committed. A wrong number in a fact would pass the suite. The comparison ran outside the repository.
+- Offline suite: 106/106 passing (98 before).
+- **Rollback:** deploy the previous commit `05bcc7a` as a whole, or switch back to the image tagged before the build. Setting only the model name back does not work: the old recordings were named differently, so telephony would refuse to start. `gpt-live-1` itself stops on 2027-06-01.
+
+### Deployment
+
+Not yet deployed. The server still runs `05bcc7a` with `gpt-live-1` and the knowledge of 2026-09-25. Deployment and a test call wait for the operator's go-ahead.
 
 ## Twilio May Cache the Recordings (No Cache Hit Observed) — 2026-11-03
 
@@ -84,6 +162,8 @@ Server event logs (read-only, running `5d3234f`) show two calls since the last e
 - These are the two longest calls so far (7:09 and 5:35). Earlier Live drops happened around 2 minutes in, so the drop issue may be gone, but the cause is still unknown.
 
 ## GPT-Live 1.1 Availability Check — 2026-10-20
+
+Superseded on 2026-12-20: `gpt-live-1.1` and `gpt-live-1.2` are now listed for the project key, and the agent moved to `gpt-live-1.2` (see the 2026-12-20 release above).
 
 - Question: does the agent use `gpt-live-1.1`? No. Telephony, the browser test and the prompt recordings all hardcode `gpt-live-1`.
 - Model listing for the project key (`GET /v1/models`, HTTP 200, 141 models, run read-only in the app container) shows only `gpt-live-1` and `gpt-live-transcribe`; `gpt-live-1.1` is not listed. A third-party directory ([LLM Reference](https://www.llmreference.com/model/gpt-live-1.1), reviewed 2026-10-20) describes 1.1 as ChatGPT-only; no official OpenAI source was found.

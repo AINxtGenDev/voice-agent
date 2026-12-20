@@ -35,7 +35,7 @@ npm run check:access
 npm run test:live
 ```
 
-The first command checks authentication and model visibility. The second is a **paid** WebSocket protocol test: it opens `gpt-live-1`, sends approximately one second of synthetic silence, requests closure, and requires a final event with usage. It does not use a microphone or verify speech quality, browser WebRTC, or backend delegation. Run it only after billing is ready; do not repeatedly retry billing failures.
+The first command checks authentication and model visibility. The second is a **paid** WebSocket protocol test: it opens `gpt-live-1.2`, sends approximately one second of synthetic silence, requests closure, and requires a final event with usage. It does not use a microphone or verify speech quality, browser WebRTC, or backend delegation. Run it only after billing is ready; do not repeatedly retry billing failures.
 
 ## 4. Start the browser interface
 
@@ -88,5 +88,37 @@ Implementation references: [WebRTC](https://developers.openai.com/api/docs/guide
 - Known document inconsistencies are stated with page references rather than resolved: Alletra lists 16 JBOFs (pages 2, 5) but "eight storage shelves" (page 11), and 4 vs. 10+2 accelerator nodes.
 - Private Cloud AI hardware questions are now answered from QuickSpecs V11, with the notice that the Developer Portal describes a different configuration.
 - The `hpe-quickspecs` skill's library search returned only generic navigation links at the time; it was repaired afterwards (outside this repository) and was not used for these facts.
+
+## QuickSpecs knowledge update — 20 December 2026
+
+- Private Cloud AI now follows QuickSpecs a50009216enw V13 (2026-12-07, 13 pages) and Alletra MP X10000 follows a50009215enw V13 (2026-11-02, 24 pages). The operator downloaded both PDFs; they are not committed. CX 6300 stays at V46 (2026-08-03) at the operator's request and was not re-reviewed.
+- `src/hpe-quickspecs-facts.mjs` now holds 46 facts: 15 for Private Cloud AI, 17 for X10000 and 14 for CX 6300. Every Private Cloud AI and X10000 fact was checked again against the new PDF: the quote is on a cited page word for word, and every number in the German text is on the cited pages. Table columns were checked against the rendered pages. A second reviewer then read every fact against its pages for meaning.
+- Private Cloud AI changes:
+  - Small and the RTX Expansion Rack are available air-gapped.
+  - Expansion-rack worker nodes are listed with 2 Xeon 64-core CPUs each; all CPU counts now say "per node".
+  - Air-gapped is offered with Alletra X10000 storage.
+  - New facts: the shared responsibility model (pages 9, 10), kept apart for connected systems, air-gapped systems and the Developer System; and the changes of versions 12 and 13 (page 12).
+- X10000 changes:
+  - Two Data Intelligence Node variants (DL380 Gen11 with 2 L40S; DL380a Gen12 with up to 8 RTX PRO 6000), as one node or a three-node cluster.
+  - The accelerator node is licensed for 2 PB.
+  - Replication is described as bi-directional asynchronous.
+  - Tech Care is offered as Essential and Critical, in a fact of its own that keeps HPE's conditions.
+  - Juniper QFX switches are validated for S3 over RDMA.
+  - Effective capacity is stated with its assumption.
+  - New facts: external key management, and the changes of versions 12 and 13.
+  - Removed: the sentence that limits rise with future software versions, which is gone from the document.
+- A Private Cloud AI question that names updates, firmware or installation still gets no operating instructions. It now gets the responsibility fact when it asks who is responsible (`verantwort`, `zuständig`, `aufgabenteilung`).
+- X10000 V13 contradicts itself in several places. The facts follow the specification tables and the V13 change note (page 21), and the accelerator fact states its contradiction openly:
+  - JBOFs: 16 per cluster (pages 2, 5; 384 drives) but "eight (8) storage shelves" (page 12).
+  - Accelerator nodes: "up to 4" (page 4), 8 per cluster (pages 5, 6, 21), and "ten (10) active" plus one or two for high availability (page 15).
+  - Usable capacity for capacity-aligned accelerator configurations: 9 PB (page 6) but 8 PB (page 15). No fact states either.
+  - Tech Care: "only one level … is currently available" (page 16), followed by two levels.
+  - The 5-year Base SKU S3Q51AAE is listed (page 14) and also named as removed (page 21).
+  - "Designed to scale to hundreds of nodes" (page 3) against a maximum of 16 (page 4).
+  - Data Intelligence licensing is "ordered separately" (page 6) and "included with the hardware SKU" (page 16). No fact states either.
+- Private Cloud AI V13 has two: "What's New" (page 3) still names only the air-gapped Large option, and the example template on page 7 gives Small H200 GPUs instead of RTX Pro 6000. The facts follow the tables.
+- Not covered by any fact: KV cache, the Catalyst Store limits, and DMR options.
+- HPE refuses command-line and automated-browser downloads of the PDFs; a person has to download them. The web version of a QuickSpecs has the same text but no page numbers.
+- The repository has no test that compares facts with the PDFs, because the PDFs are not committed. The comparison was run from outside the repository.
 
 Protocol sources reviewed on 24 September 2026: [Twilio Gather](https://www.twilio.com/docs/voice/twiml/gather), [Twilio Media Streams](https://www.twilio.com/docs/voice/media-streams/websocket-messages), [Live transcripts and lifecycle](https://developers.openai.com/api/docs/guides/live-conversations), [Live delegation](https://developers.openai.com/api/docs/guides/live-delegation), [Twilio Call resource (`CallDuration`)](https://www.twilio.com/docs/voice/api/call-resource), [GPT-5.6 Terra](https://developers.openai.com/api/docs/models/gpt-5.6-terra), [Structured outputs](https://developers.openai.com/api/docs/guides/structured-outputs), [Responses `store`](https://developers.openai.com/api/docs/guides/conversation-state).
