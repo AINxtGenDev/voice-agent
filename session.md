@@ -7,6 +7,7 @@ This is a public project status record. Keep credentials, customer information, 
 ## Resume Here — 2026-12-20
 
 **State:** release 0.2.0 (`21c825f`) is deployed and verified through the public URL. It moves the agent to `gpt-live-1.2`, updates the Private Cloud AI and X10000 knowledge to QuickSpecs V13, and shows the version on the operator page; see the release section below.
+- **Release 0.2.1 (German operator page) is committed but not deployed.** The server still runs 0.2.0. Deploying needs the operator's approval; see the 0.2.1 section below.
 - A test call the same day (204 s) ran on `gpt-live-1.2` with voice `cedar` and closed cleanly, with a report written.
 - Two things from that call are open: consent needed a second answer, and no product question was asked, so the new knowledge has not been heard on a call yet.
 - Rollback: the previous image is kept on the server as `rollback-05bcc7a`.
@@ -19,7 +20,7 @@ Re-verified on the server after the 2026-10-08 deployment:
 - UI without login 401, unsigned callback 403;
 - the opening recording is served through Caddy (200, `audio/wav`, ETag, byte-identical to Git); an unknown clip returns 404.
 
-Offline suite: 106/106 passing. The user's own untracked files (logo files, `TWILIO_SETUP.md`, `00-prompt.txt`, the two QuickSpecs PDFs) stay uncommitted.
+Offline suite: 118/118 passing. The user's own untracked files (logo files, `TWILIO_SETUP.md`, `00-prompt.txt`, the two QuickSpecs PDFs) stay uncommitted.
 
 **Working method:** after each change, a critical review subagent checks it, findings are fixed with tests, then this record is updated, committed and pushed. Production deploys need explicit approval. Every release raises the version and date in `src/release.mjs`.
 
@@ -42,9 +43,56 @@ Offline suite: 106/106 passing. The user's own untracked files (logo files, `TWI
    - Measure the real per-call cost.
    - CX 6300 knowledge is still QuickSpecs V46 (2026-08-03); whether HPE has a newer version was not checked.
 4. Optional: Twilio did not serve the recordings from its cache on two calls (2026-11-03). Twilio's own suggestion is to host the media in AWS S3 eu-west-1. That is not worth it while the pause feels fine.
-5. From `PRODUCT.md` (2026-12-20):
-   - Reconcile the README's independence sentence with the HPE-brand decision.
-   - Replace the English labels on the operator page; the page is to be German only.
+5. From `PRODUCT.md` (2026-12-20): reconcile the README's independence sentence with the HPE-brand decision.
+6. Release 0.2.1 (German operator page): approve the deployment, then check the page through the public URL.
+
+## Release 0.2.1: German Operator Page — 2026-12-20 (not deployed)
+
+At the operator's request (`/impeccable clarify`). Wording only: layout, colours and the call logic are unchanged.
+
+### Decisions by the operator
+
+- The page is German only.
+- All "local prototype" and "synthetic contacts only" wording is removed. The microphone-test hint not to speak real names or customer details stays.
+- The people to call are „Kontakte“ everywhere.
+- The main buttons are „Anruf starten“ and „Anruf beenden“ (before: "… start conversation" and „Telefonat beenden“).
+
+### Change
+
+- The page, both page scripts, and the two reasons the server gives for a blocked call are German.
+- The call line shows states in words, for example „Anruf: läuft. Sprachdienst: aktiv.“, instead of state codes.
+- The page words each error itself by HTTP status. The server's English error text is no longer shown; the provider's code is kept when OpenAI rejects a microphone test.
+- Deleting a contact while a call is unresolved now says so. Before, it showed the "number already exists" message.
+- Dates and numbers use the Austrian format.
+- Removed: the header badge, the two small labels above headings, and the footer note "Local development only".
+- Small accessibility fixes: the contact form shows the page's own German validation message instead of the browser's, the audio player has a name, and the permission checkbox is tied to its explanation.
+- Version line: `Version 0.2.1 · 2026-12-20 · Modell gpt-live-1.2 · Wissensstand hpe-curated-2026-12-20-v4`.
+
+### Review and tests
+
+- **Critical review subagent:** no blockers, and no logic regression found. Findings, all fixed with tests:
+  - A call start without an answer said "server unreachable, try again", although the phone may be ringing. It now says the outcome is unknown and to wait for the call status.
+  - A repeated request that the server answers with an already finished call was reported as "call started". It now says that no new call was placed.
+  - The microphone-test error for a rejection by OpenAI had lost the provider's code, the only diagnostic. The code is shown again.
+  - The state `unconfirmed` was worded as an unconfirmed end, although it also covers a call whose start the provider did not confirm. It now reads „unbestätigt“.
+  - The German-only test passed with English put back in seven places. It now checks every text on its own, more attributes and quote styles, and a list of the former English words.
+  - Smaller wording points: microphone in use, the heartbeat message, two 409 messages, and consistent terms.
+- **New tests** (`test/operator-page.test.mjs`, 12 tests): the wording checks, plus the page scripts run against a small fake page and a fake `fetch`. Five of them fail when the flawed texts are put back.
+- Offline suite: 118/118 passing (106 before).
+- **Checked in a browser** against a scratch server with made-up contacts and a fake telephone provider, at 360 px and 1280 px: no horizontal overflow and no clipped label. States seen: ready to call, call running, no provider, contact without permission, invalid number, duplicate number, empty form. The reviewer checked 320 px.
+- Impeccable's detector reports no findings on the changed files. Its screenshot command could not start its bundled Chrome here ("No usable sandbox"), so Chrome DevTools was used instead.
+- **Not verified:** the page against the real server, a real call started from the new page, and screen-reader output.
+
+### Left as it is
+
+- When the server reports the state `closed`, a start error in the microphone test is overwritten within one poll (a denied microphone ends as „Beendet“). This predates the change.
+- The browser's own texts follow the browser's language: the two buttons of the delete confirmation and the audio controls.
+- The contact form's product names differ from the topic names ("HPE Storage Alletra MP X10000" and "HPE Networking" against "HPE Alletra Storage MP X10000" and "HPE Aruba Networking CX 6300"). They are stored values, so they were not renamed.
+- The opening preview shows the HPE Private Cloud AI sentence before a topic is chosen.
+
+### Deployment
+
+- **Not deployed.** Rollback before a deploy is a revert of the commit; the server is unaffected until then.
 
 ## PRODUCT.md for Design Work — 2026-12-20
 
@@ -53,7 +101,7 @@ Offline suite: 106/106 passing. The user's own untracked files (logo files, `TWI
   - The operator page has one user, the operator, on their own phone and laptop.
   - Success means real contacts agree to a follow-up meeting with HPE experts.
   - The operator page is HPE-branded; the operator stated that they are authorized to use the HPE logo and brand.
-  - The operator page uses German only. The page itself is unchanged and still mixes English and German labels.
+  - The operator page uses German only. Done in release 0.2.1, see above.
 - Everything else is taken from the repository and marked as such.
 - **Open:**
   - The README still says the project is independent and does not establish HPE endorsement. This has not been reconciled with the brand decision.
