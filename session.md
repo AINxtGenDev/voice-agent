@@ -42,20 +42,25 @@ Offline suite: 106/106 passing. The user's own untracked files (logo files, `TWI
    - Measure the real per-call cost.
    - CX 6300 knowledge is still QuickSpecs V46 (2026-08-03); whether HPE has a newer version was not checked.
 4. Optional: Twilio did not serve the recordings from its cache on two calls (2026-11-03). Twilio's own suggestion is to host the media in AWS S3 eu-west-1. That is not worth it while the pause feels fine.
-5. From `PRODUCT.md` (2026-12-20): reconcile the README's independence sentence with the HPE-brand decision, and choose the language of the operator page.
+5. From `PRODUCT.md` (2026-12-20):
+   - Reconcile the README's independence sentence with the HPE-brand decision.
+   - Replace the English labels on the operator page; the page is to be German only.
 
 ## PRODUCT.md for Design Work — 2026-12-20
 
 - Added [PRODUCT.md](PRODUCT.md) with `/impeccable init`. It records product facts for later design work on the operator page: users, purpose, constraints, brand, evidence and principles. It contains no visual design, and no code changed.
-- Three facts come from the operator's answers that day:
+- Four facts come from the operator's decisions that day:
   - The operator page has one user, the operator, on their own phone and laptop.
   - Success means real contacts agree to a follow-up meeting with HPE experts.
   - The operator page is HPE-branded; the operator stated that they are authorized to use the HPE logo and brand.
+  - The operator page uses German only. The page itself is unchanged and still mixes English and German labels.
 - Everything else is taken from the repository and marked as such.
 - **Open:**
   - The README still says the project is independent and does not establish HPE endorsement. This has not been reconciled with the brand decision.
-  - The language of the operator page is undecided; the page mixes English and German.
   - No accessibility standard has been chosen.
+- **Design hook:** Impeccable's design hook was turned on at the operator's request (`.impeccable/config.json`). It checks edits to UI files as they are made.
+  - It is wired in the operator's user-level Claude settings, not in this repository, because the skill is installed at user level. It therefore runs in every project on that machine.
+  - Not yet seen firing; Claude Code has to reload its settings first.
 - Impeccable's live mode was not set up. The page's content security policy allows scripts only from its own origin, and live mode loads a helper from another port. Changing that policy needs the operator's consent, and the page is the one deployed to production.
 
 ## Release 0.2.0: GPT-Live 1.2, QuickSpecs V13, Version on the Page — 2026-12-20

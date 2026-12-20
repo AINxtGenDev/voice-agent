@@ -2,7 +2,7 @@
 
 <!-- impeccable:product-schema 1 -->
 
-Written 2026-12-20. Each fact is marked by where it comes from: **confirmed** means the operator answered it in the init interview that day; **repository** means it is recorded in the code, [README.md](README.md), [HPE_AGENT_PLAN.md](HPE_AGENT_PLAN.md) or [session.md](session.md).
+Written 2026-12-20. Each fact is marked by where it comes from: **confirmed** means the operator decided it that day; **repository** means it is recorded in the code, [README.md](README.md), [HPE_AGENT_PLAN.md](HPE_AGENT_PLAN.md) or [session.md](session.md).
 
 ## Platform
 
@@ -46,8 +46,9 @@ All from the repository.
 
 ## Capabilities and Constraints
 
-All from the repository, except the open decisions.
+From the repository, except the page language and the open decisions.
 
+- **Page language (confirmed).** The operator page uses German only. Today it still mixes English and German labels; the English ones are to be replaced.
 - **Technology.** The page is plain HTML, CSS and JavaScript in `public/`, served by a Node.js server. There is no framework and no build step.
 - **Content security policy.** The server allows scripts, styles and media only from its own origin. Inline scripts, inline styles, and fonts or assets from other hosts are blocked, so every asset must be served by the app itself.
 - **Start protection.** One deliberate press starts at most one call. While a call's end state is unclear, new calls are blocked.
@@ -57,7 +58,6 @@ All from the repository, except the open decisions.
   - *Topic* (Thema) is the one product a call is about.
 - **Not implemented.** E-mail delivery, user accounts beyond the single password, viewing reports on the page, and changing the permission of an existing contact (delete and re-save instead).
 - **Open decisions.**
-  - The language of the operator page. The page is marked as German but mixes English and German labels.
   - Whether callers must be told about the written report elsewhere, now that the opening no longer mentions it (GDPR Art. 13).
   - The README states that the project is independent and does not establish HPE endorsement or authorization to represent HPE. That sentence and the brand decision below have not been reconciled.
 
