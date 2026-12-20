@@ -58,9 +58,13 @@ Offline suite: 106/106 passing. The user's own untracked files (logo files, `TWI
 - **Open:**
   - The README still says the project is independent and does not establish HPE endorsement. This has not been reconciled with the brand decision.
   - No accessibility standard has been chosen.
-- **Design hook:** Impeccable's design hook was turned on at the operator's request (`.impeccable/config.json`). It checks edits to UI files as they are made.
-  - It is wired in the operator's user-level Claude settings, not in this repository, because the skill is installed at user level. It therefore runs in every project on that machine.
-  - Not yet seen firing; Claude Code has to reload its settings first.
+- **Design hook:** Impeccable's design hook is on for this project at the operator's request (`.impeccable/config.json`). It checks edits to UI files as they are made.
+  - It is wired in the project's local Claude settings file (`.claude/settings.local.json`), which Git ignores. It therefore runs only in this project, and only on a machine where that file exists.
+  - **Correction:** the first attempt used `impeccable hooks on`. With a user-level skill, that command writes the hooks into the operator's user-level Claude settings, where they ran in every project for about six minutes. That change was reverted the same day. The operator's own setup notes forbid `hooks on` for this reason; do not run it here.
+  - The project-only wiring was rehearsed in a scratch home folder first. Session start, an edit, a stop, `doctor --fix` and `context` all left the user-level settings untouched, and the hook reported three planted defects in a test page.
+  - Two traps found in the rehearsal:
+    - `hooks on` deletes the project file and writes the user-level one again.
+    - While a consent file (`.impeccable/config.local.json`) exists, `context` re-adds the user-level hooks whenever the project file is missing. The consent file was therefore removed.
 - Impeccable's live mode was not set up. The page's content security policy allows scripts only from its own origin, and live mode loads a helper from another port. Changing that policy needs the operator's consent, and the page is the one deployed to production.
 
 ## Release 0.2.0: GPT-Live 1.2, QuickSpecs V13, Version on the Page — 2026-12-20
