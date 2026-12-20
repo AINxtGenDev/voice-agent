@@ -13,7 +13,7 @@ Prototype and implementation plan for a mobile-first customer conversation assis
 
 **Release 0.2.1 (20 December 2026):** the operator page is worded in German only. The people to call are „Kontakte“, the buttons read „Anruf starten“ and „Anruf beenden“, and the page no longer calls itself a local prototype. Deployed on 20 December 2026 and verified through the public URL; no call has been started from the German page yet.
 
-**Release 0.2.2 (20 December 2026), deployment pending:** a quality pass on the operator page. In the „Kontakte“ card, choosing a contact and the call buttons now come before the form for a new contact. Spacing, field contrast, error and loading states and phone use (field text size, touch targets) are fixed, and a failed microphone test keeps its error message.
+**Release 0.2.2 (20 December 2026):** a quality pass on the operator page. In the „Kontakte“ card, choosing a contact and the call buttons now come before the form for a new contact. Spacing, field contrast, error and loading states and phone use (field text size, touch targets) are fixed, and a failed microphone test keeps its error message. Deployed on 20 December 2026, verified through the public URL and tested on the live page without starting a call.
 
 - [Implementation plan](PLAN.md)
 - [Deutscher HPE-Sprachagent: Ablauf und Gesprächsregeln](HPE_AGENT_PLAN.md)

@@ -6,13 +6,13 @@ This is a public project status record. Keep credentials, customer information, 
 
 ## Resume Here — 2026-12-20
 
-**State:** release 0.2.1 (`9071a1a`) is deployed and verified through the public URL. It words the operator page in German only; see the 0.2.1 section below.
-- **Release 0.2.2 (polish of the operator page) is committed; its deployment is approved and follows.** See the 0.2.2 section below.
+**State:** release 0.2.2 (`f85cb2f`) is deployed, verified through the public URL and tested on the live page. It is a quality pass on the German operator page; see the 0.2.2 section below.
+- Release 0.2.1 (`9071a1a`) before it worded the operator page in German only; see its section.
 - Release 0.2.0 (`21c825f`) before it moved the agent to `gpt-live-1.2`, updated the Private Cloud AI and X10000 knowledge to QuickSpecs V13, and put the version on the operator page; see its release section.
 - **No call has been started from the German page yet.** The microphone test on the live page is also untested.
 - A test call the same day (204 s) ran on `gpt-live-1.2` with voice `cedar` and closed cleanly, with a report written.
 - Two things from that call are open: consent needed a second answer, and no product question was asked, so the new knowledge has not been heard on a call yet.
-- Rollback: the 0.2.0 image is kept on the server as `rollback-21c825f` (the older `rollback-05bcc7a` is still there too).
+- Rollback: the 0.2.1 image is kept on the server as `rollback-9071a1a` (the older `rollback-21c825f` and `rollback-05bcc7a` are still there too).
 - The host rebooted at 04:00 on 2026-12-20 and the stack came back on its own.
 
 Re-verified on the server after the 2026-10-08 deployment:
@@ -51,7 +51,7 @@ Offline suite: 134/134 passing. The user's own untracked files (logo files, `TWI
    - Check the page once on the iPhone: no zoom when a field gets the focus, and no hover look sticking to a pressed button.
 7. From the 0.2.2 polish: decide whether the page gets the HPE logo and a tab icon (see "Left as it is" in the 0.2.2 section).
 
-## Release 0.2.2: Polish of the Operator Page — 2026-12-20 (deployment approved, pending)
+## Release 0.2.2: Polish of the Operator Page — 2026-12-20 (deployed)
 
 At the operator's request (`/impeccable polish`). A final quality pass on the German operator page: the look, the wording and the call logic stay; defects in spacing, states and phone use are fixed.
 
@@ -107,7 +107,24 @@ At the operator's request (`/impeccable polish`). A final quality pass on the Ge
 
 ### Deployment
 
-- **Not deployed yet.** The operator approved the deployment on 2026-12-20; it follows this commit. Rollback is the 0.2.1 image, which is tagged before the restart.
+- **Deployed 2026-12-20 on the operator's approval** (`f85cb2f` on the server).
+- Before the restart: no call open and the server idle. The 0.2.1 image was tagged `rollback-9071a1a`. Only the app container was rebuilt and restarted.
+- Verified through the public URL:
+  - the page, `/api/version`, a page script and the stylesheet return 401 without login, and an unsigned callback 403;
+  - with login, `/api/version` returns `0.2.2`, `2026-12-20`, `gpt-live-1.2` and `hpe-curated-2026-12-20-v4`;
+  - the page, both page scripts and the stylesheet are served byte-identical to the files in Git;
+  - telephony is configured with no call reserved, the server is idle, and the stored contacts and the three topics load;
+  - one recording is served byte-identical to the file in Git.
+- **Tested on the live page with login**, at 390 px (phone, touch) and 1280 px:
+  - the version line shows 0.2.2, the contacts load, and the microphone test shows „Bereit“;
+  - choosing a topic shows that topic's introduction, and before that the neutral sentence;
+  - a contact with documented permission plus a topic gives „Bereit. „Anruf starten“ ruft den ausgewählten Kontakt an.“ and enables the start button;
+  - an empty form shows the error message in the error tone, marks both fields, and clears a mark on typing;
+  - the microphone-test start button unlocks with a topic and the confirmation;
+  - no horizontal overflow, no control under 44 px, no text under 12 px.
+  - Chrome's console shows only the 404 for the missing tab icon; the label warning of 0.2.1 is gone.
+- **Not done in the live test, on purpose:** no call was started, no microphone test was run (it costs money and needs a microphone), and no contact was saved or deleted.
+- **Rollback:** tag `rollback-9071a1a` as the running image again, restart the app container without building, and set the server's clone back to `9071a1a`.
 
 ## Release 0.2.1: German Operator Page — 2026-12-20 (deployed)
 
