@@ -9,7 +9,7 @@ Prototype and implementation plan for a mobile-first customer conversation assis
 - **Live model:** `gpt-live-1.2`. The project started on `gpt-live-1`, which OpenAI [retires on 1 June 2027](https://developers.openai.com/api/docs/deprecations). The 13 sentences the carrier plays before the conversation were re-recorded on the new model, so the greeting and the conversation use the same model and voice.
 - **HPE knowledge** (`hpe-curated-2026-12-20-v4`): HPE Private Cloud AI QuickSpecs V13 (7 December 2026) and HPE Alletra Storage MP X10000 QuickSpecs V13 (2 November 2026). HPE Aruba Networking CX 6300 stays at V46 (3 August 2026) and was not re-reviewed.
 - **Version on the operator page:** the line under the header shows the release number and date, the Live model and the knowledge version of the running server. Version and date are set by hand in `src/release.mjs` with every release.
-- **Deployment:** not yet deployed; the server still runs the previous release (`gpt-live-1`, knowledge of 25 September 2026).
+- **Deployment:** deployed on 20 December 2026 and verified through the public URL. A test call the same day ran on `gpt-live-1.2` with the `cedar` voice and closed cleanly. No product question was asked on that call, so the updated knowledge is verified offline and against the PDFs, not yet on a call.
 
 - [Implementation plan](PLAN.md)
 - [Deutscher HPE-Sprachagent: Ablauf und Gesprächsregeln](HPE_AGENT_PLAN.md)

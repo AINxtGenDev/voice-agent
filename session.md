@@ -6,10 +6,11 @@ This is a public project status record. Keep credentials, customer information, 
 
 ## Resume Here — 2026-12-20
 
-**State:** release 0.2.0 is on `main` but **not deployed**. It moves the agent to `gpt-live-1.2`, updates the Private Cloud AI and X10000 knowledge to QuickSpecs V13, and shows the version on the operator page; see the release section below.
-- The server still runs `05bcc7a` (deployed 2026-11-03) with `gpt-live-1`, which OpenAI shuts down on 2027-06-01.
-- Read-only server check on 2026-12-20: both containers up, telephony configured, no call reserved, working tree clean. The host had rebooted at 04:00 that day and the stack came back on its own.
-- Real calls since the 2026-11-03 deployment: the two test calls of that evening (243 s and 128 s), both clean. The server log was not checked for later calls.
+**State:** release 0.2.0 (`21c825f`) is deployed and verified through the public URL. It moves the agent to `gpt-live-1.2`, updates the Private Cloud AI and X10000 knowledge to QuickSpecs V13, and shows the version on the operator page; see the release section below.
+- A test call the same day (204 s) ran on `gpt-live-1.2` with voice `cedar` and closed cleanly, with a report written.
+- Two things from that call are open: consent needed a second answer, and no product question was asked, so the new knowledge has not been heard on a call yet.
+- Rollback: the previous image is kept on the server as `rollback-05bcc7a`.
+- The host rebooted at 04:00 on 2026-12-20 and the stack came back on its own.
 
 Re-verified on the server after the 2026-10-08 deployment:
 - 13 recordings are in the container;
@@ -28,7 +29,10 @@ Offline suite: 106/106 passing. The user's own untracked files (logo files, `TWI
 - One delegation happened. The call ended at 220 s (Twilio `completed`) with `session.closed`, a clean finalize, and a report written.
 
 **Next steps (pending the operator):**
-0. Approve the deployment of release 0.2.0 and a test call. On that call, judge by ear whether the greeting and the conversation still sound like one voice, and check the log for the resolved model and voice.
+0. From the 2026-12-20 test call:
+   - Say whether the greeting and the conversation sounded like one voice.
+   - On the next call, ask a product question (for example whether Small is available air-gapped) and check the log for a delegation. This shows whether `gpt-live-1.2` passes product questions to the backend and its V13 knowledge.
+   - Watch whether consent again needs a second answer.
 1. GDPR decision: the opening no longer tells callers about the written summary, but a report is still written (see below).
 2. Follow-up-meeting request in the 2026-10-21 report: the requested week (from 2026-10-27) has passed. Check whether a proposal was sent, and verify the e-mail address first.
 3. Earlier open items:
@@ -114,7 +118,25 @@ At the operator's request. Three changes, one release.
 
 ### Deployment
 
-Not yet deployed. The server still runs `05bcc7a` with `gpt-live-1` and the knowledge of 2026-09-25. Deployment and a test call wait for the operator's go-ahead.
+- **Deployed 2026-12-20 with the operator's approval** (`21c825f`). The previous image was tagged `rollback-05bcc7a` first; no call was active.
+- Verified through the public URL:
+  - the page and `/api/version` return 401 without login;
+  - with login, `/api/version` returns `0.2.0`, `2026-12-20`, `gpt-live-1.2` and `hpe-curated-2026-12-20-v4`, and the page contains the version line;
+  - an unsigned callback returns 403;
+  - a new recording is served with 200, `audio/wav` and the `immutable` headers, byte-identical to Git; an old recording's URL returns 404.
+- Verified in the container: 13 recordings, `MAX_CALL_SECONDS=900`, telephony configured with no call reserved, no error in the start log.
+
+### Test call — 2026-12-20 15:27
+
+Operator's own number, HPE Private Cloud AI, approved by the operator.
+
+- **Model and voice confirmed:** the call log shows the session resolved to `gpt-live-1.2` with voice `cedar`.
+- **Timing:** answered 6.8 s after dialling. Live opened 1.1 s after consent and started 0.7 s later. The stream started 8.9 s after consent, as the recorded thanks and first question finished.
+- **End:** 204 s (Twilio `completed`), ended from the phone side. `session.closed` with reason `close_requested`, a clean finalize, and a report written. No errors, no Live drop, no rejected audio.
+- **Consent needed two answers.** Twilio reported the first answer with confidence 0.0, so the clarification was played; the second answer was accepted (confidence 0.70). On every call since 2026-09-29 the first answer had been enough. The log does not show what was said, so the cause is open.
+- **The new knowledge was not exercised.** The log shows no delegation to the backend. According to the report, the conversation stayed with the opening discovery question and no product question was asked. The V13 facts are therefore verified by the offline suite and the PDF comparison, not yet on a call. Whether `gpt-live-1.2` delegates product questions as readily as `gpt-live-1` did is open.
+- **Open:** the operator's judgement by ear on whether the greeting and the conversation sound like one voice.
+- Cost by list prices, not measured: about $0.33 (Twilio 3.4 min, Live 171 s).
 
 ## Twilio May Cache the Recordings (No Cache Hit Observed) — 2026-11-03
 
