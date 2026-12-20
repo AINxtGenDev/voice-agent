@@ -4,6 +4,7 @@ body { margin: 0; }
 main { width: min(100% - 40px, 780px); margin: 0 auto; padding: 32px 0; }
 header, .session-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .brand { font-size: 13px; font-weight: 750; letter-spacing: .16em; }
+.version { margin: 10px 0 0; color: #647168; font-size: 11px; line-height: 1.6; overflow-wrap: anywhere; }
 .badge { background: #e3ebe1; color: #315443; font-size: 12px; border-radius: 30px; padding: 7px 12px; white-space: nowrap; }
 .intro { margin: 62px 0 32px; }
 .eyebrow { text-transform: uppercase; letter-spacing: .14em; font-size: 11px; font-weight: 700; }

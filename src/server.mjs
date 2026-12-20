@@ -5,8 +5,11 @@ import { SessionManager, SessionError } from './session-manager.mjs';
 import { createLiveProvider } from './live-provider.mjs';
 import { CustomerStore, CustomerError } from './customers.mjs';
 import { createTelephony, TelephonyError } from './telephony.mjs';
-import { TOPICS, isSupportedTopic, openingForTopic } from './conversation-policy.mjs';
+import { TOPICS, isSupportedTopic, openingForTopic, LIVE_MODEL } from './conversation-policy.mjs';
 import { knowledgeVersion } from './hpe-knowledge.mjs';
+import { RELEASE } from './release.mjs';
+
+const release = Object.freeze({ version: RELEASE.version, releaseDate: RELEASE.date, liveModel: LIVE_MODEL, knowledgeVersion });
 
 const files = new Map([
   ['/', ['index.html', 'text/html; charset=utf-8']],
@@ -63,6 +66,7 @@ export function createServer({ provider, customerStore, telephony, port = 3000, 
         ...(customerStore?.hasUnresolvedCalls() && !telephony.status().call ? { configured: false, reason: 'Earlier call closure requires reconciliation.' } : {}),
       } : { configured: false, reason: 'Telephone provider is not configured.', provider: null });
       if (request.method === 'GET' && request.url === '/api/status') return reply(response, 200, manager.status());
+      if (request.method === 'GET' && request.url === '/api/version') return reply(response, 200, release);
       if (request.method === 'GET' && files.has(request.url)) {
         const [file, type] = files.get(request.url);
         return reply(response, 200, await readFile(new URL(`../public/${file}`, import.meta.url)), type);

@@ -26,6 +26,9 @@ async function request(path, body) {
   if (!response.ok) throw new Error(typeof result.error === 'string' ? result.error : 'The local server could not complete the request.');
   return result;
 }
+request('/api/version').then(({ version, releaseDate, liveModel, knowledgeVersion }) => {
+  document.getElementById('app-version').textContent = `Version ${version} · ${releaseDate} · Model ${liveModel} · Knowledge ${knowledgeVersion}`;
+}).catch(() => { document.getElementById('app-version').textContent = 'Version unavailable'; });
 function showUsage(usage, confirmed = false) {
   if (typeof usage?.seconds === 'number' && Number.isFinite(usage.seconds)) {
     elements.usage.textContent = `${usage.seconds.toFixed(1)} s${confirmed ? ' · final' : ' · provisional'}`;
