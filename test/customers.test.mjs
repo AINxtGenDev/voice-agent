@@ -111,7 +111,7 @@ test('customer HTTP routes enforce origin, persist records, and never place unco
     assert.equal((await request('/api/customers', { method: 'POST', origin: 'https://evil.example', body: input })).status, 403);
     assert.equal((await request('/api/customers', { method: 'POST', origin: null, body: input })).status, 403);
     assert.deepEqual((await request('/api/customers')).body, { customers: [] });
-    assert.deepEqual((await request('/api/calling-status')).body, { configured: false, reason: 'Telephone provider is not configured.', provider: null });
+    assert.deepEqual((await request('/api/calling-status')).body, { configured: false, reason: 'Telefonanbieter ist nicht eingerichtet.', provider: null });
     const created = await request('/api/customers', { method: 'POST', body: input });
     assert.equal(created.status, 201);
     const id = created.body.customer.id;

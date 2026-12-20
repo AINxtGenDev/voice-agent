@@ -16,28 +16,43 @@ let refreshingCustomers = false;
 let refreshAfterSelect = false;
 const finishedCalls = new Set(['completed', 'failed', 'busy', 'no-answer', 'canceled']);
 function callBlocked() { return !callStatusKnown || Boolean(call && (!finishedCalls.has(call.state) || !call.finalized)); }
+// German wording for the states the server reports; an unknown state is shown as it arrives.
+const callStates = { dialing: 'wird gewählt', queued: 'in Warteschlange', initiated: 'wird aufgebaut', ringing: 'läutet', 'in-progress': 'läuft', closing: 'wird beendet', unconfirmed: 'unbestätigt', completed: 'beendet', failed: 'fehlgeschlagen', busy: 'besetzt', 'no-answer': 'nicht angenommen', canceled: 'abgebrochen' };
+const liveStates = { 'not-started': 'nicht gestartet', connecting: 'verbindet', starting: 'startet', active: 'aktiv', closed: 'beendet', unconfirmed: 'unbestätigt' };
 
 
 function selected() { return customers.find(customer => customer.id === ui['customer-select'].value); }
 function status(message) { ui['customer-status'].textContent = message; }
 async function api(path, payload) {
-  const response = await fetch(path, {
-    method: payload === undefined ? 'GET' : 'POST',
-    headers: payload === undefined ? {} : { 'Content-Type': 'application/json' },
-    body: payload === undefined ? undefined : JSON.stringify(payload),
-    cache: 'no-store',
-    signal: AbortSignal.timeout(10000),
-  });
-  const body = await response.json();
+  let response;
+  let body;
+  try {
+    response = await fetch(path, {
+      method: payload === undefined ? 'GET' : 'POST',
+      headers: payload === undefined ? {} : { 'Content-Type': 'application/json' },
+      body: payload === undefined ? undefined : JSON.stringify(payload),
+      cache: 'no-store',
+      signal: AbortSignal.timeout(10000),
+    });
+    body = await response.json();
+  } catch {
+    // A network failure, a timeout or a non-JSON answer; the browser's own error text is English.
+    // After a call start the outcome is unknown, so that text must not suggest another attempt.
+    throw new Error(path === '/api/calls' ? 'Keine Antwort vom Server. Ob der Anruf gestartet wurde, ist ungeklärt. Den Anrufstatus unten abwarten.'
+      : 'Keine gültige Antwort vom Server. Verbindung prüfen und erneut versuchen.');
+  }
   if (!response.ok) {
     const messages = {
-      400: 'Check the customer name, international mobile number, product, and permission note.',
-      403: 'The request is not permitted. A call requires documented contact permission.',
-      404: 'This customer no longer exists. The list has been reloaded.',
-      409: path.startsWith('/api/calls') ? 'Anrufstart gesperrt. Laufenden oder ungeklärten Gesprächsstatus prüfen.' : 'A customer with this mobile number already exists.',
+      400: 'Eingaben prüfen: Name, Mobilnummer mit Ländervorwahl, Produkt und Nachweis.',
+      403: 'Nicht erlaubt. Für einen Anruf muss die Kontaktfreigabe dokumentiert sein.',
+      404: 'Diesen Kontakt gibt es nicht mehr. Die Liste wurde neu geladen.',
+      409: path.startsWith('/api/calls') ? 'Anrufstart gesperrt. Es läuft noch ein Anruf oder Mikrofontest, oder ein Abschluss ist ungeklärt.'
+        : path === '/api/customers/delete' ? 'Löschen gesperrt, solange ein Anruf läuft oder ungeklärt ist.'
+        : 'Ein Kontakt mit dieser Mobilnummer ist bereits gespeichert.',
+      502: 'Der Telefonanbieter hat den Anruf nicht bestätigt. Anrufstatus prüfen, bevor Sie es erneut versuchen.',
       503: 'Dienst nicht verfügbar. Den Anrufstatus vor einem erneuten Versuch prüfen.',
     };
-    throw Object.assign(new Error(messages[response.status] || 'The local server could not complete this action. Please try again.'), { status: response.status });
+    throw Object.assign(new Error(messages[response.status] || 'Der Server konnte die Aktion nicht ausführen. Bitte erneut versuchen.'), { status: response.status });
   }
   return body;
 }
@@ -52,24 +67,24 @@ function renderSelection() {
   ui['customer-details'].hidden = !customer;
   if (customer) {
     ui['selected-mobile'].textContent = customer.mobile;
-    ui['selected-product'].textContent = customer.product || 'Not recorded';
-    ui['selected-permission'].textContent = customer.contactAllowed ? 'Documented by operator' : 'Not documented — calling blocked';
-    ui['selected-note'].textContent = customer.permissionNote || 'No reference recorded';
+    ui['selected-product'].textContent = customer.product || 'Nicht erfasst';
+    ui['selected-permission'].textContent = customer.contactAllowed ? 'Vom Betreiber dokumentiert' : 'Nicht dokumentiert – Anruf gesperrt';
+    ui['selected-note'].textContent = customer.permissionNote || 'Kein Nachweis erfasst';
     const date = new Date(customer.recordedAt);
-    ui['selected-recorded'].textContent = Number.isNaN(date.getTime()) ? 'Not available' : date.toLocaleString();
+    ui['selected-recorded'].textContent = Number.isNaN(date.getTime()) ? 'Nicht verfügbar' : date.toLocaleString('de-AT');
   }
   ui['calling-status'].textContent = !callStatusKnown ? 'Anrufstatus unbekannt. Neue Anrufe bleiben gesperrt.'
-    : callBlocked() ? `Telefonat: ${call.state}. Sprachdienst: ${call.liveState}. Abschluss noch nicht bestätigt.`
-    : pendingRequest ? 'Anfrageausgang ungeklärt. Ein erneuter Versuch verwendet dieselbe Anfragekennung.'
-    : !providerConfigured ? `${providerReason} No customer call can be placed.`
-    : !ui['topic-select'].value || !customer ? 'Choose a topic and a customer, then click “… start conversation”.'
-      : !customer.contactAllowed ? 'Documented contact permission is required before calling.' : 'Telephone provider configured. Activation requests a customer call.';
+    : callBlocked() ? `Anruf: ${callStates[call.state] ?? call.state}. Sprachdienst: ${liveStates[call.liveState] ?? call.liveState}. Neue Anrufe bleiben gesperrt, bis der Abschluss bestätigt ist.`
+    : pendingRequest ? 'Ausgang der Anfrage ungeklärt. Ein erneuter Versuch löst keinen zweiten Anruf aus.'
+    : !providerConfigured ? `${providerReason} Es kann kein Anruf gestartet werden.`
+    : !ui['topic-select'].value || !customer ? 'Thema und Kontakt wählen, dann „Anruf starten“ drücken.'
+      : !customer.contactAllowed ? 'Für einen Anruf muss die Kontaktfreigabe dokumentiert sein.' : 'Bereit. „Anruf starten“ ruft den ausgewählten Kontakt an.';
 }
 function renderList(preferredId = ui['customer-select'].value) {
   ui['customer-select'].replaceChildren();
   const placeholder = document.createElement('option');
   placeholder.value = '';
-  placeholder.textContent = customers.length ? 'Choose a customer…' : 'No saved customers';
+  placeholder.textContent = customers.length ? 'Kontakt wählen …' : 'Keine gespeicherten Kontakte';
   ui['customer-select'].append(placeholder);
   for (const customer of customers) {
     const option = document.createElement('option');
@@ -94,13 +109,13 @@ ui['customer-form'].addEventListener('submit', async event => {
   const name = ui['customer-name'].value.trim();
   const mobile = ui['customer-mobile'].value.replace(/[\s()-]/g, '');
   if (!name || !/^\+[1-9][0-9]{7,14}$/.test(mobile)) {
-    status('Enter a name and an international mobile number beginning with +, followed by 8 to 15 digits.');
+    status('Bitte einen Namen und eine Mobilnummer mit Ländervorwahl eingeben: ein + und danach 8 bis 15 Ziffern.');
     (!name ? ui['customer-name'] : ui['customer-mobile']).focus();
     return;
   }
   busy = true;
   renderSelection();
-  status('Saving customer…');
+  status('Kontakt wird gespeichert …');
   try {
     const result = await api('/api/customers', {
       name, mobile, product: ui['customer-product'].value, contactAllowed: ui['contact-allowed'].checked,
@@ -110,14 +125,14 @@ ui['customer-form'].addEventListener('submit', async event => {
     customers.unshift(result.customer); // Server order: newest first.
     ui['customer-form'].reset();
     renderList(result.customer.id);
-    status('Customer saved in the server database. No call was placed.');
-  } catch (error) { status(error.message || 'The customer could not be saved.'); }
+    status('Kontakt gespeichert. Es wurde kein Anruf gestartet.');
+  } catch (error) { status(error.message || 'Der Kontakt konnte nicht gespeichert werden.'); }
   finally { busy = false; renderSelection(); }
 });
 ui['delete-customer'].addEventListener('click', async () => {
   const customer = selected();
   if (busy || !customer) return;
-  if (!window.confirm(`Delete the saved contact “${customer.name}”? This cannot be undone.`)) return;
+  if (!window.confirm(`Kontakt „${customer.name}“ löschen? Das lässt sich nicht rückgängig machen.`)) return;
   busy = true;
   renderSelection();
   try {
@@ -125,9 +140,9 @@ ui['delete-customer'].addEventListener('click', async () => {
     listVersion++;
     customers = customers.filter(item => item.id !== customer.id);
     renderList();
-    status('Customer deleted from the server database.');
+    status('Kontakt gelöscht.');
   } catch (error) {
-    status(error.message || 'The customer could not be deleted.');
+    status(error.message || 'Der Kontakt konnte nicht gelöscht werden.');
     if (error.status === 404) { busy = false; await refreshCustomers({ evenIfFocused: true }); }
   }
   finally { busy = false; renderSelection(); }
@@ -142,9 +157,11 @@ ui['activate-agent'].addEventListener('click', async () => {
     const result = await api('/api/calls', pendingRequest);
     call = result.call;
     pendingRequest = null;
-    status('Anrufauftrag angenommen. Verbindungsaufbau und Gesprächsende werden überwacht.');
+    // The server answers a repeated request with the earlier result and does not dial again.
+    status(call?.finalized ? `Kein neuer Anruf. Diese Anfrage ist bereits abgeschlossen: ${callStates[call.state] ?? call.state}.`
+      : 'Anruf gestartet. Verbindungsaufbau und Ende des Anrufs werden überwacht.');
   } catch (error) {
-    status(error.message || 'The call request failed.');
+    status(error.message || 'Der Anruf konnte nicht gestartet werden.');
     // 404: the contact was deleted elsewhere; no call was placed, so the request can be dropped.
     if (error.status === 404) { pendingRequest = null; busy = false; await refreshCustomers({ evenIfFocused: true }); }
   }
@@ -158,8 +175,8 @@ ui['stop-call'].addEventListener('click', async () => {
   try {
     const result = await api('/api/calls/stop', {});
     call = result.call;
-    status(call?.finalized ? 'Gesprächsende bestätigt.' : 'Beenden angefordert; Abschluss wird geprüft.');
-  } catch { status('Gesprächsende nicht bestätigt. Status prüfen; keinen weiteren Anruf starten.'); }
+    status(call?.finalized ? 'Ende des Anrufs bestätigt.' : 'Beenden angefordert; der Abschluss wird geprüft.');
+  } catch { status('Ende des Anrufs nicht bestätigt. Status prüfen; keinen weiteren Anruf starten.'); }
   finally { busy = false; await pollCalling(); renderSelection(); }
 });
 
@@ -184,14 +201,14 @@ async function initialize() {
   if (results[0].status === 'fulfilled') {
     customers = results[0].value.customers;
     renderList();
-    status(customers.length ? `${customers.length} saved customer record${customers.length === 1 ? '' : 's'} loaded.` : 'No customers yet. Add a synthetic contact to begin.');
-  } else status('Customer records could not be loaded. Check the local server and refresh this page.');
+    status(customers.length === 1 ? '1 Kontakt geladen.' : customers.length ? `${customers.length} Kontakte geladen.` : 'Noch keine Kontakte. Oben den ersten Kontakt speichern.');
+  } else status('Kontakte konnten nicht geladen werden. Seite neu laden; bleibt der Fehler, den Server prüfen.');
   if (results[1].status === 'fulfilled') {
     callStatusKnown = true;
     call = results[1].value.call ?? null;
     providerConfigured = results[1].value.configured === true;
     providerReason = results[1].value.reason || providerReason;
-  } else providerReason = 'Telephone provider status is unavailable.';
+  } else providerReason = 'Status des Telefonanbieters nicht verfügbar.';
   busy = false;
   renderSelection();
 }

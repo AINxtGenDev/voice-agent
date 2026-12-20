@@ -11,6 +11,8 @@ Prototype and implementation plan for a mobile-first customer conversation assis
 - **Version on the operator page:** the line under the header shows the release number and date, the Live model and the knowledge version of the running server. Version and date are set by hand in `src/release.mjs` with every release.
 - **Deployment:** deployed on 20 December 2026 and verified through the public URL. A test call the same day ran on `gpt-live-1.2` with the `cedar` voice and closed cleanly. No product question was asked on that call, so the updated knowledge is verified offline and against the PDFs, not yet on a call.
 
+**Release 0.2.1 (20 December 2026), not yet deployed:** the operator page is worded in German only. The people to call are „Kontakte“, the buttons read „Anruf starten“ and „Anruf beenden“, and the page no longer calls itself a local prototype. The server at the public address still runs 0.2.0.
+
 - [Implementation plan](PLAN.md)
 - [Deutscher HPE-Sprachagent: Ablauf und Gesprächsregeln](HPE_AGENT_PLAN.md)
 - [HPE Private Cloud AI: Quellen und Wissensstand](HPE_PRIVATE_CLOUD_AI.md)

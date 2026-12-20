@@ -37,8 +37,8 @@ All from the repository.
 - **Call workflow.**
   1. Choose one of three topics: HPE Private Cloud AI, HPE Alletra Storage MP X10000, or HPE Aruba Networking CX 6300.
   2. Choose a saved contact. Contacts hold a name, a mobile number, a product, and whether contact permission is documented.
-  3. Press "… start conversation". The button is enabled only when a topic and a contact with documented permission are selected.
-  4. The call runs for at most 15 minutes by default. "Telefonat beenden" stops it.
+  3. Press „Anruf starten“. The button is enabled only when a topic and a contact with documented permission are selected.
+  4. The call runs for at most 15 minutes by default. „Anruf beenden“ stops it.
 - **Contact management.** Contacts are saved, selected and deleted on the same page. They live in a database on the server, so phone and laptop show the same list.
 - **Microphone test.** A separate section lets the operator talk to the assistant through the browser for 60 seconds. It calls nobody.
 - **Version line.** One line under the header shows the release number, release date, voice model and knowledge version of the running server.
@@ -48,11 +48,13 @@ All from the repository.
 
 From the repository, except the page language and the open decisions.
 
-- **Page language (confirmed).** The operator page uses German only. Today it still mixes English and German labels; the English ones are to be replaced.
+- **Page language (confirmed).** The operator page uses German only, since release 0.2.1. It gives instructions in the infinitive („Kontakt wählen“) and uses „Sie“ where a sentence needs an address.
 - **Technology.** The page is plain HTML, CSS and JavaScript in `public/`, served by a Node.js server. There is no framework and no build step.
 - **Content security policy.** The server allows scripts, styles and media only from its own origin. Inline scripts, inline styles, and fonts or assets from other hosts are blocked, so every asset must be served by the app itself.
 - **Start protection.** One deliberate press starts at most one call. While a call's end state is unclear, new calls are blocked.
 - **Terms.**
+  - *Kontakt* is the page's one word for a person who can be called (confirmed). The page does not say „Kunde“.
+  - *Anruf* is the telephone call; the buttons are „Anruf starten“ and „Anruf beenden“ (confirmed). *Mikrofontest* is the browser test that calls nobody.
   - *Contact permission* (Kontaktfreigabe) is the documented permission to call a person. It is recorded before the call.
   - *Conversation consent* (Gesprächserlaubnis) is the spoken "Ja" at the start of the call. One does not replace the other.
   - *Topic* (Thema) is the one product a call is about.

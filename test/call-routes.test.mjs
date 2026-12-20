@@ -102,6 +102,6 @@ test('the operator page shows the release version and date, the Live model and t
     assert.match(readFileSync(new URL('../public/index.html', import.meta.url), 'utf8'), /id="app-version"/u);
     const script = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
     assert.match(script, /request\('\/api\/version'\)[^;]*getElementById\('app-version'\)/u, 'the page fills the line it shows');
-    assert.match(script, /getElementById\('app-version'\)\.textContent = 'Version unavailable'/u, 'a failed request is shown, not hidden');
+    assert.match(script, /getElementById\('app-version'\)\.textContent = 'Version nicht verfügbar'/u, 'a failed request is shown, not hidden');
   } finally { await f.cleanup(); }
 });

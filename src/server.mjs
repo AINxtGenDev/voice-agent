@@ -63,8 +63,8 @@ export function createServer({ provider, customerStore, telephony, port = 3000, 
       if (request.method === 'GET' && request.url === '/api/topics') return reply(response, 200, { topics: Object.entries(TOPICS).map(([id, name]) => ({ id, name, language: 'de-AT', opening: openingForTopic(id), knowledgeVersion })) });
       if (request.method === 'GET' && request.url === '/api/calling-status') return reply(response, 200, telephony ? {
         ...telephony.status(),
-        ...(customerStore?.hasUnresolvedCalls() && !telephony.status().call ? { configured: false, reason: 'Earlier call closure requires reconciliation.' } : {}),
-      } : { configured: false, reason: 'Telephone provider is not configured.', provider: null });
+        ...(customerStore?.hasUnresolvedCalls() && !telephony.status().call ? { configured: false, reason: 'Ein früherer Anruf ist nicht abgeschlossen und muss erst geklärt werden.' } : {}),
+      } : { configured: false, reason: 'Telefonanbieter ist nicht eingerichtet.', provider: null });
       if (request.method === 'GET' && request.url === '/api/status') return reply(response, 200, manager.status());
       if (request.method === 'GET' && request.url === '/api/version') return reply(response, 200, release);
       if (request.method === 'GET' && files.has(request.url)) {
