@@ -6,11 +6,12 @@ This is a public project status record. Keep credentials, customer information, 
 
 ## Resume Here — 2026-12-20
 
-**State:** release 0.2.0 (`21c825f`) is deployed and verified through the public URL. It moves the agent to `gpt-live-1.2`, updates the Private Cloud AI and X10000 knowledge to QuickSpecs V13, and shows the version on the operator page; see the release section below.
-- **Release 0.2.1 (German operator page) is committed but not deployed.** The server still runs 0.2.0. Deploying needs the operator's approval; see the 0.2.1 section below.
+**State:** release 0.2.1 (`9071a1a`) is deployed and verified through the public URL. It words the operator page in German only; see the 0.2.1 section below.
+- Release 0.2.0 (`21c825f`) before it moved the agent to `gpt-live-1.2`, updated the Private Cloud AI and X10000 knowledge to QuickSpecs V13, and put the version on the operator page; see its release section.
+- **No call has been started from the German page yet.** The microphone test on the live page is also untested.
 - A test call the same day (204 s) ran on `gpt-live-1.2` with voice `cedar` and closed cleanly, with a report written.
 - Two things from that call are open: consent needed a second answer, and no product question was asked, so the new knowledge has not been heard on a call yet.
-- Rollback: the previous image is kept on the server as `rollback-05bcc7a`.
+- Rollback: the 0.2.0 image is kept on the server as `rollback-21c825f` (the older `rollback-05bcc7a` is still there too).
 - The host rebooted at 04:00 on 2026-12-20 and the stack came back on its own.
 
 Re-verified on the server after the 2026-10-08 deployment:
@@ -44,9 +45,11 @@ Offline suite: 118/118 passing. The user's own untracked files (logo files, `TWI
    - CX 6300 knowledge is still QuickSpecs V46 (2026-08-03); whether HPE has a newer version was not checked.
 4. Optional: Twilio did not serve the recordings from its cache on two calls (2026-11-03). Twilio's own suggestion is to host the media in AWS S3 eu-west-1. That is not worth it while the pause feels fine.
 5. From `PRODUCT.md` (2026-12-20): reconcile the README's independence sentence with the HPE-brand decision.
-6. Release 0.2.1 (German operator page): approve the deployment, then check the page through the public URL.
+6. Release 0.2.1 (German operator page), deployed 2026-12-20:
+   - Start the next call from the new page and check the wording of the call line while it runs.
+   - Small fix for the next page change: the caption above the audio player is a `<label>`, which Chrome reports because an audio player is not a form field. Use a plain text element instead.
 
-## Release 0.2.1: German Operator Page — 2026-12-20 (not deployed)
+## Release 0.2.1: German Operator Page — 2026-12-20 (deployed)
 
 At the operator's request (`/impeccable clarify`). Wording only: layout, colours and the call logic are unchanged.
 
@@ -81,7 +84,7 @@ At the operator's request (`/impeccable clarify`). Wording only: layout, colours
 - Offline suite: 118/118 passing (106 before).
 - **Checked in a browser** against a scratch server with made-up contacts and a fake telephone provider, at 360 px and 1280 px: no horizontal overflow and no clipped label. States seen: ready to call, call running, no provider, contact without permission, invalid number, duplicate number, empty form. The reviewer checked 320 px.
 - Impeccable's detector reports no findings on the changed files. Its screenshot command could not start its bundled Chrome here ("No usable sandbox"), so Chrome DevTools was used instead.
-- **Not verified:** the page against the real server, a real call started from the new page, and screen-reader output.
+- **Not verified before the deploy:** the page against the real server, a real call started from the new page, and screen-reader output. For what the deploy check covered, see Deployment below.
 
 ### Left as it is
 
@@ -92,7 +95,18 @@ At the operator's request (`/impeccable clarify`). Wording only: layout, colours
 
 ### Deployment
 
-- **Not deployed.** Rollback before a deploy is a revert of the commit; the server is unaffected until then.
+- **Deployed 2026-12-20 on the operator's approval** (`9071a1a` on the server).
+- Before the restart: no call open (the last call was finalized) and the server idle. The 0.2.0 image was tagged `rollback-21c825f`. Only the app container was rebuilt and restarted.
+- Verified through the public URL:
+  - the page, `/api/version` and a page script return 401 without login, and an unsigned callback 403;
+  - with login, `/api/version` returns `0.2.1`, `2026-12-20`, `gpt-live-1.2` and `hpe-curated-2026-12-20-v4`;
+  - the page, both page scripts and the stylesheet are served byte-identical to the files in Git;
+  - telephony is configured with no call reserved, the server is idle, and the stored contacts load;
+  - one recording is served byte-identical to the file in Git.
+- Checked in a browser with login, at desktop width: German page, the version line `Version 0.2.1 · 2026-12-20 · Modell gpt-live-1.2 · Wissensstand hpe-curated-2026-12-20-v4`, microphone test „Bereit“, no horizontal overflow, no leftover English in the visible text.
+- **Not verified on the live page:** a call started from it, the microphone test, phone width (the files are the ones checked at 360 px on the scratch server), and screen-reader output.
+- **Found during the check:** Chrome reports "No label associated with a form field" for the caption above the audio player. The player still gets its name from that caption; the element type is wrong. See next step 6.
+- **Rollback:** tag `rollback-21c825f` as the running image again, restart the app container without building, and set the server's clone back to `21c825f`.
 
 ## PRODUCT.md for Design Work — 2026-12-20
 
