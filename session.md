@@ -1,6 +1,6 @@
 # Session Status
 
-Updated: 2026-12-20 (Europe/Vienna).
+Updated: 2026-12-21 (Europe/Vienna).
 
 This is a public project status record. Keep credentials, customer information, recipient numbers, message identifiers, private file paths, and operational configuration outside this file and Git. A detailed private handoff has been preserved outside the repository.
 
@@ -14,6 +14,7 @@ This is a public project status record. Keep credentials, customer information, 
 - Two things from that call are open: consent needed a second answer, and no product question was asked, so the new knowledge has not been heard on a call yet.
 - Rollback: the 0.2.1 image is kept on the server as `rollback-9071a1a` (the older `rollback-21c825f` and `rollback-05bcc7a` are still there too).
 - The host rebooted at 04:00 on 2026-12-20 and the stack came back on its own.
+- The design skill Impeccable, used for releases 0.2.1 and 0.2.2, was removed on 2026-12-21 at the operator's request; see the section below. The page and the server are unchanged by that.
 
 Re-verified on the server after the 2026-10-08 deployment:
 - 13 recordings are in the container;
@@ -50,6 +51,17 @@ Offline suite: 134/134 passing. The user's own untracked files (logo files, `TWI
    - Start the next call from the page and check the wording of the call line while it runs.
    - Check the page once on the iPhone: no zoom when a field gets the focus, and no hover look sticking to a pressed button.
 7. From the 0.2.2 polish: decide whether the page gets the HPE logo and a tab icon (see "Left as it is" in the 0.2.2 section).
+
+## Impeccable Removed — 2026-12-21
+
+At the operator's request: they were not satisfied with the skill and asked for it to be removed for good.
+
+- **Removed from this repository:** `.impeccable/config.json` (the skill's project settings) and the skill's marker comment in [PRODUCT.md](PRODUCT.md).
+- **Removed on the operator's machine:** the skill and its helper agents, its engine, its cached installer copies, and this project's local hook wiring (`.claude/settings.local.json`, never in Git).
+- **Unchanged:** the operator page, releases 0.2.1 and 0.2.2 and the deployment. No application code, test or server was touched. The offline suite still passes 134/134.
+- **Kept:** [PRODUCT.md](PRODUCT.md). It records the operator's decisions about users, purpose and brand, and does not depend on the skill.
+- **Consequence:** no design check runs on edits any more. The page tests in `test/operator-page.test.mjs` still guard field size, contrast and the minimum text size.
+- The sections below mention `/impeccable` commands and the design hook. They describe what was done at the time; none of it is available any more.
 
 ## Release 0.2.2: Polish of the Operator Page — 2026-12-20 (deployed)
 
@@ -197,8 +209,8 @@ At the operator's request (`/impeccable clarify`). Wording only: layout, colours
 - **Open:**
   - The README still says the project is independent and does not establish HPE endorsement. This has not been reconciled with the brand decision.
   - No accessibility standard has been chosen.
-- **Design hook:** Impeccable's design hook is on for this project at the operator's request (`.impeccable/config.json`). It checks edits to UI files as they are made.
-  - It is wired in the project's local Claude settings file (`.claude/settings.local.json`), which Git ignores. It therefore runs only in this project, and only on a machine where that file exists.
+- **Design hook (removed 2026-12-21 together with the skill):** Impeccable's design hook was switched on for this project at the operator's request (`.impeccable/config.json`). It checked edits to UI files as they were made.
+  - It was wired in the project's local Claude settings file (`.claude/settings.local.json`), which Git ignores. It therefore ran only in this project, and only on a machine where that file existed.
   - **Correction:** the first attempt used `impeccable hooks on`. With a user-level skill, that command writes the hooks into the operator's user-level Claude settings, where they ran in every project for about six minutes. That change was reverted the same day. The operator's own setup notes forbid `hooks on` for this reason; do not run it here.
   - The project-only wiring was rehearsed in a scratch home folder first. Session start, an edit, a stop, `doctor --fix` and `context` all left the user-level settings untouched, and the hook reported three planted defects in a test page.
   - Two traps found in the rehearsal:

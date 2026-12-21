@@ -1,7 +1,5 @@
 # Product
 
-<!-- impeccable:product-schema 1 -->
-
 Written 2026-12-20. Each fact is marked by where it comes from: **confirmed** means the operator decided it that day; **repository** means it is recorded in the code, [README.md](README.md), [HPE_AGENT_PLAN.md](HPE_AGENT_PLAN.md) or [session.md](session.md).
 
 ## Platform
